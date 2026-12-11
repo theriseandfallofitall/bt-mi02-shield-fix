@@ -7,6 +7,7 @@ only VCC, GND, TX and RX: no TM pin and no reset pin.
 
 | Item | Value |
 |---|---|
+| Model (label) | `BT-MI02` |
 | PCB marking | `DF-5338B`, `1766 (GI) V1.1`, date code `202410`, batch `2537` |
 | SoC | PHYPLUS **PHY6252** (BLE 5.2, Cortex-M0, 512 KB flash), **SSOP24** package |
 | Crystal | 16 MHz (Y1) |

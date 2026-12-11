@@ -1,6 +1,6 @@
-# PHY6252 voice remote: firmware backup, analysis and NVIDIA Shield pairing fix
+# BT-MI02 (PHY6252) voice remote: firmware backup, analysis and NVIDIA Shield pairing fix
 
-A generic Bluetooth LE voice remote (PCB **DF-5338B**, "1766 (GI) V1.1", PHY6252 SoC in SSOP24, sold as a
+A generic Bluetooth LE voice remote, model **BT-MI02** on its label (PCB **DF-5338B**, "1766 (GI) V1.1", PHY6252 SoC in SSOP24, sold as a
 Xiaomi Mi Box style remote; it advertises as `Xiaomi RC`) paired with phones but never appeared in an
 **NVIDIA SHIELD Android TV**'s *Add accessory* list. This repo has everything used to fix it with only four
 wires (VCC, GND, TX, RX) and no TM or reset pin:

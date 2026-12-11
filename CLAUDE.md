@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Tools and documentation for a PHY6252 BLE voice remote (DF-5338B): UART flash backup/write through the
+Tools and documentation for a PHY6252 BLE voice remote, model BT-MI02 (PCB DF-5338B): UART flash backup/write through the
 ROM bootloader without TM/RESET, firmware analysis, and a patch that makes NVIDIA Shield list it.
 
 ## Commands

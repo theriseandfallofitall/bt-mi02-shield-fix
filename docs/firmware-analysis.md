@@ -23,6 +23,7 @@ of this remote probably share it.
 
 | Item | Value | Where |
 |---|---|---|
+| Model (label) | BT-MI02 | case label |
 | Chip | PHY6252 (ROM reports `6222M005`, flash id 0x13600B = 512 KB) | `rdrev+` |
 | SDK | PHY62xx SDK `03010303` | boot log |
 | Build tag | `1617_0315` | boot log |
