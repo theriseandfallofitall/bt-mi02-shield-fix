@@ -1,0 +1,44 @@
+# Tools
+
+Every script, by folder. Run them from the repo root. Python 3.8 or later.
+
+| Dependency | Needed by | Install |
+|---|---|---|
+| pyserial | everything in `tools/uart/`, `tools/patch/fix_remote.py` | `pip install -r requirements.txt` |
+| bleak | `tools/ble/ble_scan.py` | `pip install bleak` |
+| capstone | `tools/re/phy_re.py` | `pip install capstone` |
+| unicorn | `tools/patch/test_hook_emulated.py` | `pip install unicorn` |
+
+`tools/patch/build_shield_patch.py` needs only the standard library.
+
+## `tools/patch/`: the fix
+
+| Script | What it does |
+|---|---|
+| `tools/patch/fix_remote.py` | One command for the whole job. `all PORT`: backup, patch, flash, verify. `quick PORT`: check the chip has the known firmware, then flash `firmware/shield-fix.bin`'s four sectors, no backup. `backup PORT`, `patch FILE`, `flash PORT IMAGE`, `restore PORT BACKUP` run the steps one at a time. Backups go to `backups/` (git-ignored). |
+| `tools/patch/build_shield_patch.py` | `IN OUT`: applies the fix described in [shield-pairing-fix.md](shield-pairing-fix.md) to any full dump of this firmware version. It checks the code regions and every replaced byte, so it refuses unknown or already-patched firmware. Leaves the unit's own address and pairings as they are. |
+| `tools/patch/test_hook_emulated.py` | `IMAGE`: runs the hook in Unicorn on the original advertising data. Checks the output, idempotence, no writes past the buffer, and unchanged call arguments. Prints `ALL TESTS PASS`. |
+
+## `tools/uart/`: the ROM bootloader
+
+| Script | What it does |
+|---|---|
+| `tools/uart/phy6252_boot.py` | Shared module. Handles the 9600-baud `UXTDWU` handshake through GND contact bounce, the switch to 115200, `rdrev+`, and `rdreg` word reads with retries. See [hardware-and-flashing.md](hardware-and-flashing.md#entering-the-rom-bootloader-without-tm-or-reset). |
+| `tools/uart/dump_phy6252.py` | `PORT OUT [--size N]`: reads the whole flash (512 KB in about 35 min). Read-only; resumes after drop-outs. |
+| `tools/uart/flash_sectors_phy6252.py` | `PORT IMAGE SECTOR…`: erases and writes the named 4 KB sectors from a full image, then reads them back. Exit code 2 means the write finished but the read-back dropped out (then run the verify script). |
+| `tools/uart/verify_phy6252.py` | `PORT IMAGE SECTOR…`: compares the chip's sectors with an image. Read-only; resumes after drop-outs. |
+| `tools/uart/uart_log.py` | `PORT [SECONDS] [--save FILE]`: shows the remote's own debug log at 115200 and reopens the port when the USB adapter drops. |
+| `tools/uart/rdwr_phy62x2.py` | pvvx's PHY62x2 utility (from [pvvx/THB2](https://github.com/pvvx/THB2), version 08.02.25, unmodified). The flash script uses its erase/write commands. License: `tools/uart/THB2-LICENSE.txt`. |
+| `tools/uart/uart_phy62x2.py` | The original wrapper around pvvx's utility (monitor, command repeater, backup for boards with TM/RESET). Kept for boards that have those pins; see [uart-wrapper.md](uart-wrapper.md). |
+
+## `tools/ble/`: radio
+
+| Script | What it does |
+|---|---|
+| `tools/ble/ble_scan.py` | `[SECONDS] [--addr MAC] [--name TEXT]`: active BLE scan that prints the raw advertising and scan-response sections (type:hex) for the remote. Raw sections need Windows (the WinRT backend of bleak). |
+
+## `tools/re/`: reverse engineering
+
+| Script | What it does |
+|---|---|
+| `tools/re/phy_re.py` | `segments IMAGE`: the partition table with a CRC check. `disasm IMAGE START END`: Thumb disassembly. `params IMAGE`: finds the GAPRole/GAPBondMgr SetParameter functions and their calls. `xref IMAGE TEXT`: code that references a string. `strings IMAGE [REGEX]`: printable strings. |

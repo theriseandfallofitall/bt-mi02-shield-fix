@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+# your own dumps and patched images made by tools/patch/fix_remote.py
+backups/
+*.partial
+.work/
