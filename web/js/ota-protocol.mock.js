@@ -1,5 +1,7 @@
 // Simulated device for UI development. Same exports as ota-protocol.js.
 // Scenario via ?mock=original|fixed|unknown|fail  (also: ?mock=connectfail)
+export const PROTOCOL_VERSION = 'mock';
+
 export const OTA_SERVICE = '0000feb3-0000-1000-8000-00805f9b34fb';
 export const OPTIONAL_SERVICES = [OTA_SERVICE];
 const scenario = new URLSearchParams(location.search).get('mock') || 'original';

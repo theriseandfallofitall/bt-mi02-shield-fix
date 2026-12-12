@@ -44,6 +44,7 @@
     <p>Connected to <b id="dev-name">your remote</b>. It is the right model and has the original software.</p>
     <button id="btn-fix" class="big">Fix my remote</button>
     <p class="linkline"><button class="link" id="btn-cancel-fixable">Choose another remote</button></p>
+    <p class="linkline"><button class="link subtle report-link">Report this remote</button></p>
   </section>
 
   <section id="s-fixed" class="card" hidden>
@@ -51,12 +52,17 @@
     <p>Nothing to do here. Go ahead and pair it with your TV box.</p>
     <button id="btn-to-pair" class="big">How do I pair it?</button>
     <p class="linkline"><button class="link" id="btn-undo">Undo: put back the original software</button></p>
+    <p class="linkline"><button class="link subtle report-link">Report this remote</button></p>
   </section>
 
   <section id="s-unknown" class="card" hidden>
     <h2>Unknown remote: not safe to update</h2>
     <p>This does not look like the remote this page was made for, so we stopped before changing anything. Nothing was changed.</p>
     <p>If you think this is a mistake, please <a id="issues-link" href="https://github.com/theriseandfallofitall/bt-mi02-shield-fix/issues" target="_blank" rel="noopener">tell us on GitHub</a> and include the log from "Details for nerds" below.</p>
+    <button id="btn-report" class="big">Report this remote</button>
+    <p class="hint">Reporting its details helps us add support for it. Nothing is sent automatically: you choose whether to send it, and it only contains what the remote itself tells us (no Bluetooth address, no personal details).</p>
+    <button id="btn-copy-report" class="big secondary">Copy details</button>
+    <p class="hint" id="copy-msg" role="status" aria-live="polite"></p>
     <button id="btn-retry-unknown" class="big secondary">Try a different remote</button>
   </section>
 

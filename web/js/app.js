@@ -4,6 +4,7 @@
 const PAIR_BUTTONS_TEXT = 'Home + Menu (☰)';
 const REPO = 'https://github.com/theriseandfallofitall/bt-mi02-shield-fix';
 const MOCK = new URLSearchParams(location.search).get('mock');
+import { reportUrl, reportBody } from './report.js';
 const $ = (id) => document.getElementById(id);
 
 // --- log ---------------------------------------------------------------
@@ -120,6 +121,7 @@ async function connectAndCheck() {
     busy('Checking your remote', 'Making sure it is the right one.');
     const fp = await proto.readFingerprint(server, manifest.fingerprint);
     log('Fingerprint: ' + JSON.stringify(fp));
+    lastFp = fp;
     $('dev-name').textContent = fp.name || device.name || 'your remote';
     if (fp.verdict === 'original' || fp.verdict === 'compatible') { mode = 'fix'; show('s-fixable'); }
     else if (fp.verdict === 'fixed') show('s-fixed');
@@ -130,6 +132,31 @@ async function connectAndCheck() {
     $('btn-again').onclick = () => { try { device?.gatt?.disconnect(); } catch {} show('s-ready'); };
   }
 }
+
+// --- report ------------------------------------------------------------
+let lastFp = null;
+const reportArgs = () => [lastFp, proto?.PROTOCOL_VERSION || 'old', navigator.userAgent];
+function copyText(text) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+  return new Promise((res, rej) => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy') ? res() : rej(new Error('copy failed')); } catch (e) { rej(e); } finally { ta.remove(); }
+  });
+}
+function openReport() {
+  log('Report opened');
+  window.open(reportUrl(...reportArgs()), '_blank', 'noopener');
+}
+async function copyReport() {
+  const msg = $('copy-msg');
+  try { await copyText(reportBody(...reportArgs())); msg.textContent = 'Copied. Paste it into an email, a forum post or a GitHub issue.'; }
+  catch (e) { log('copy failed: ' + e.message); msg.textContent = 'Could not copy. Copy the text from "Details for nerds" below instead.'; }
+}
+$('btn-report').onclick = openReport;
+$('btn-copy-report').onclick = copyReport;
+for (const b of document.querySelectorAll('.report-link')) b.onclick = openReport;
 
 // --- update ------------------------------------------------------------
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');

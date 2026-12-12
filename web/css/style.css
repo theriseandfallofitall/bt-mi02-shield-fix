@@ -32,3 +32,4 @@ dialog::backdrop{background:#0008}
 .dlgbtns .primary.danger{background:var(--bad)}
 .illus{margin:.5rem 0}
 a{color:var(--accent)}
+button.link.subtle{color:var(--muted);font-size:.85rem;min-height:2.75rem}
