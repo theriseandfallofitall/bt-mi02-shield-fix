@@ -4,6 +4,9 @@
 
 const uuid16 = (u) => `0000${u.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
 
+// Bump on every change; app.js logs it so a bug report shows which code ran.
+export const PROTOCOL_VERSION = '2026-12-12b';
+
 export const OTA_SERVICE = uuid16(0xfeb3);
 export const OPTIONAL_SERVICES = [uuid16(0x1800), uuid16(0x180a), OTA_SERVICE];
 

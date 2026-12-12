@@ -63,7 +63,8 @@ function browserProblem() {
 
 // --- init --------------------------------------------------------------
 async function loadModules() {
-  proto = await import(MOCK ? './ota-protocol.mock.js' : './ota-protocol.js');
+  proto = await import(MOCK ? './ota-protocol.mock.js' : './ota-protocol.js?v=2026-12-12b');
+  log('Protocol version: ' + (proto.PROTOCOL_VERSION || 'old'));
   const url = MOCK ? 'firmware/manifest.mock.json' : 'firmware/manifest.json';
   const r = await fetch(url, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`);
