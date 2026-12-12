@@ -35,7 +35,7 @@ const server = { device, connected: true, getPrimaryService: async () => ({ getC
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 try {
-  const r = await proto.runOta(server, new Uint8Array(readFileSync(stream)), manifest.images[key], { log: () => {} });
+  const r = await proto.runOta(server, new Uint8Array(readFileSync(stream)), { ...manifest.images[key], frameGapMs: 0 }, { log: () => {} });
   out({ op: 'done', result: r });
 } catch (e) { out({ op: 'error', message: e.message }); }
 process.exit(0);

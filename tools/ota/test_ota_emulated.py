@@ -283,7 +283,7 @@ async def run_python(dev, stream, entry, mangle=None):
             holder["c"].on_notify(n)
         if reset:
             holder["c"].on_disconnect()
-    c = holder["c"] = F.OtaClient(write, log=lambda s: None, timeouts={"resync": 0.01, "done": 0.5})
+    c = holder["c"] = F.OtaClient(write, log=lambda s: None, timeouts={"resync": 0.01, "done": 0.5, "gap": 0, "ack": 0.5})
     try:
         ok = await c.run(stream, entry)
     except F.OtaError as e:
@@ -393,6 +393,27 @@ def main():
     assert ok is True or ok is None, ok
     check_boot(slb_boot(dev.m.flash()), fix)
     print("lost frame: resync worked, result == shield-fix.bin")
+
+    # lost LAST frame of a group (the remote sends nothing): client probes with that frame again.
+    # Plus several frames lost in one group, as seen on hardware 2026-12-12.
+    dev = AppDevice(orig)
+    seen = {"last": 0, "n": 0}
+
+    def drop2(d):
+        if d[1] != 0x2F:
+            return d
+        seen["n"] += 1
+        if d[2] == 0xFF:
+            seen["last"] += 1
+            if seen["last"] == 3:
+                return None
+        if seen["n"] in (2000, 2003, 2009, 2010):
+            return None
+        return d
+    ok, _ = asyncio.run(run_python(dev, stream, entry, drop2))
+    assert ok is True or ok is None, ok
+    check_boot(slb_boot(dev.m.flash()), fix)
+    print("lost last frame of a group + 4 lost frames: recovered, result == shield-fix.bin")
 
     # power cut in the middle of the SLB install, then a normal boot
     dev = AppDevice(orig)

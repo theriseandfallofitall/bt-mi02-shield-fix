@@ -13,7 +13,10 @@ const CH_NOTIFY = uuid16(0xfed8);    // notify: every reply arrives here (CCCD m
 const CMD = { VERSION: 0x20, VERSION_REPLY: 0x21, REQUEST: 0x22, REQUEST_REPLY: 0x23, REPORT: 0x24, DONE: 0x25, DONE_REPLY: 0x26, DATA: 0x2f };
 const FRAME = 16;
 const GROUP = 16;
-const T = { reply: 5000, request: 30000, ack: 5000, done: 4000, resync: 500 };
+// gap: pause between data frames. Sent back-to-back, the remote drops frames (seen on hardware
+// 2026-12-12); the gap doubles after each loss, up to gapMax.
+const T = { reply: 5000, request: 15000, request2: 20000, ack: 5000, done: 4000, resync: 500, gap: 8, gapMax: 64 };
+const MAX_RESYNC = 8;
 
 const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -144,11 +147,19 @@ export async function runOta(server, imageBytes, entry, { onProgress = () => {},
     onProgress(0, 'Preparing the remote');
     await link.open();
     log('OTA version ' + hex(await link.version()));
-    await link.send(packet(CMD.REQUEST, requestPayload(entry), link.nextMsgid()), true);
     log('Erasing the staging area');
-    const rep = await link.wait(CMD.REQUEST_REPLY, T.request, 'update request');
+    await link.send(packet(CMD.REQUEST, requestPayload(entry), link.nextMsgid()), true);
+    let rep;
+    try { rep = await link.wait(CMD.REQUEST_REPLY, T.request, 'update request'); } catch (e) {
+      if (link.disconnected || signal?.aborted) throw e;
+      // 0x22 is safe to repeat: it erases again and resets the remote's counters.
+      log('No answer to the update request, asking again');
+      await link.send(packet(CMD.REQUEST, requestPayload(entry), link.nextMsgid()), true);
+      rep = await link.wait(CMD.REQUEST_REPLY, T.request2, 'update request');
+    }
     if (!rep.length || rep[0] !== 1) throw new Error('The remote refused the update.');
     const n = Math.ceil(imageBytes.length / frame);
+    let gap = entry.frameGapMs ?? T.gap;
     for (let g0 = 0; g0 < n; g0 += group) {
       const cnt = Math.min(group, n - g0);
       const start = g0 * frame, end = Math.min(imageBytes.length, (g0 + cnt) * frame);
@@ -157,13 +168,24 @@ export async function runOta(server, imageBytes, entry, { onProgress = () => {},
         for (let seq = k; seq < cnt; seq++) {
           const off = start + seq * frame;
           await link.send(packet(CMD.DATA, imageBytes.subarray(off, off + frame), 0, cnt - 1, seq), false);
+          if (gap) await sleep(gap);
         }
-        const r = await link.wait(CMD.REPORT, T.ack, 'data acknowledgement');
+        let r;
+        try { r = await link.wait(CMD.REPORT, T.ack, 'data acknowledgement'); } catch (e) {
+          if (link.disconnected || signal?.aborted) throw e;
+          // Silence: the group's last frame or its 0x24 was lost. Resending the last frame is always
+          // safe: accepted if it was the one missing, otherwise answered with the remote's position.
+          log('No acknowledgement, resending the last frame of the group');
+          const off = start + (cnt - 1) * frame;
+          await link.send(packet(CMD.DATA, imageBytes.subarray(off, off + frame), 0, cnt - 1, cnt - 1), false);
+          r = await link.wait(CMD.REPORT, T.ack, 'data acknowledgement');
+        }
         const got = new DataView(r.buffer, r.byteOffset).getUint32(1, true);
         if (got === end) break;
         attempts++;
-        if (got < start || got >= end || (got - start) % frame || attempts > 3) throw new Error(`The remote lost data (at byte ${got}).`);
-        log(`resync: remote has ${got} bytes, resending from frame ${(got - start) / frame}`);
+        if (got < start || got >= end || (got - start) % frame || attempts > MAX_RESYNC) throw new Error(`The remote lost data (at byte ${got}).`);
+        gap = Math.min(T.gapMax, Math.max(4, gap * 2));
+        log(`resync: remote has ${got} bytes, resending from frame ${(got - start) / frame} (gap ${gap} ms)`);
         await sleep(T.resync);
         link.queue.length = 0;
         k = (got - start) / frame;

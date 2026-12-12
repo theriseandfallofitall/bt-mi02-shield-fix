@@ -54,7 +54,9 @@ class OtaClient:
         self.queue = asyncio.Queue()
         self.disconnected = asyncio.Event()
         self.msgid = 0
-        self.t = {"reply": 5.0, "request": 30.0, "ack": 5.0, "done": 4.0, "resync": 0.5}
+        # gap: pause between data frames (the remote drops back-to-back frames; doubles after each loss).
+        self.t = {"reply": 5.0, "request": 15.0, "request2": 20.0, "ack": 5.0, "done": 4.0, "resync": 0.5,
+                  "gap": 0.008, "gap_max": 0.064}
         self.t.update(timeouts or {})
 
     def on_notify(self, data):
@@ -100,10 +102,18 @@ class OtaClient:
         self.progress(0.0, "Preparing the remote")
         await self.version()
         await self._send(packet(CMD_REQUEST, request_payload(entry), self._next_msgid()), True)
-        rep = await self._wait(CMD_REQUEST_REPLY, self.t["request"], "update request")
+        try:
+            rep = await self._wait(CMD_REQUEST_REPLY, self.t["request"], "update request")
+        except OtaError:
+            if self.disconnected.is_set():
+                raise
+            self.log("no answer to the update request, asking again")  # 0x22 is safe to repeat
+            await self._send(packet(CMD_REQUEST, request_payload(entry), self._next_msgid()), True)
+            rep = await self._wait(CMD_REQUEST_REPLY, self.t["request2"], "update request")
         if not rep or rep[0] != 1:
             raise OtaError("The remote refused the update.")
         n = (len(stream) + frame - 1) // frame
+        gap = self.t["gap"]
         for g0 in range(0, n, group):
             cnt = min(group, n - g0)
             start, end = g0 * frame, min(len(stream), (g0 + cnt) * frame)
@@ -112,14 +122,27 @@ class OtaClient:
                 for seq in range(k, cnt):
                     off = start + seq * frame
                     await self._send(packet(CMD_DATA, stream[off:off + frame], 0, cnt - 1, seq), False)
-                rep = await self._wait(CMD_REPORT, self.t["ack"], "data acknowledgement")
+                    if gap:
+                        await asyncio.sleep(gap)
+                try:
+                    rep = await self._wait(CMD_REPORT, self.t["ack"], "data acknowledgement")
+                except OtaError:
+                    if self.disconnected.is_set():
+                        raise
+                    # last frame or its 0x24 lost: resending the last frame is always safe
+                    self.log("no acknowledgement, resending the last frame of the group")
+                    off = start + (cnt - 1) * frame
+                    await self._send(packet(CMD_DATA, stream[off:off + frame], 0, cnt - 1, cnt - 1), False)
+                    rep = await self._wait(CMD_REPORT, self.t["ack"], "data acknowledgement")
                 got = struct.unpack_from("<I", rep, 1)[0]
                 if got == end:
                     break
                 attempts += 1
-                if not (start <= got < end) or (got - start) % frame or attempts > 3:
+                if not (start <= got < end) or (got - start) % frame or attempts > 8:
                     raise OtaError("The remote lost data (at byte %d)." % got)
-                self.log("resync: remote has %d bytes, resending from frame %d" % (got, (got - start) // frame))
+                gap = min(self.t["gap_max"], max(0.004, gap * 2))
+                self.log("resync: remote has %d bytes, resending from frame %d (gap %d ms)"
+                         % (got, (got - start) // frame, gap * 1000))
                 await asyncio.sleep(self.t["resync"])
                 while not self.queue.empty():
                     self.queue.get_nowait()

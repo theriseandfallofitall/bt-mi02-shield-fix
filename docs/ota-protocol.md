@@ -110,10 +110,15 @@ timer. Its expiry (event 1 of the OTA task, 0x110250C0) prints `slb ota over to 
    on connect the app starts a 10 s timer (0x11025DA4, event 8) that disconnects (`pair timeout`,
    0x11025B68 → 0x11022E40, which disconnects with reason 0x13: name inferred) unless pairing completes or an OTA message
    stops it.
-3. `01 22 00 0C` + 12-byte payload on FED5 → wait up to 30 s for 0x23 with first byte 1.
+3. `01 22 00 0C` + 12-byte payload on FED5 → wait up to 15 s for 0x23 with first byte 1; if nothing, send 0x22
+   once more (it is safe to repeat: it erases again and resets the counters) and wait 20 s.
 4. Frames `00 2F (last<<4|i) 10` + 16 bytes on FED7, groups of 16 frames (last = 15, the final group
    shorter). After each group wait up to 5 s for 0x24 whose `received` equals the group's end. If it is
-   lower but inside the group, wait 0.5 s, drop queued replies and resend from that frame (3 tries).
+   lower but inside the group, wait 0.5 s, drop queued replies and resend from that frame (8 tries).
+   Frames are paced 8 ms apart, doubling after each loss up to 64 ms: on hardware (2026-12-12, Android
+   Chrome) back-to-back frames were dropped every few groups. If no 0x24 comes within 5 s, the
+   group's last frame (or the 0x24) was lost: resend the last frame once. That is always safe: it is
+   accepted if it was the missing one, otherwise the remote answers with its position.
 5. `02 25 00 01 01` on FED7 → wait up to 4 s for 0x26 or a disconnect. `00` = failure (the SLB will
    refuse the stream too, see below); `01` or nothing = done.
 
