@@ -213,6 +213,20 @@ defaults (`Model Number`, …). The values come from the firmware image; none ha
 remote over the air yet (the PnP and name values were seen in the Shield's log). Expected values are in
 `web/firmware/manifest.json` (`fingerprint`).
 
+## Hardware results
+
+2026-12-12, Samsung S25 Ultra, Chrome 158 (Android), one BT-MI02 previously fixed over UART:
+
+| Run | Result |
+|---|---|
+| Fingerprint, fixed unit | Appearance `80 01`, revision `1766_HRM2199_240614P`, PnP `01 17 27 B9 32 4C 4A`, 0x21 `00 00 00 01 00`: verdict *fixed* |
+| fixed → original | 0x23 in under 1 s; one lost frame, one resync; 0x26 `01`; about 2 min |
+| Fingerprint after reboot | Appearance `C4 03`: verdict *original* (the install worked) |
+| original → fixed | one resync; 0x26 `01`; about 2.5 min |
+
+Back-to-back frames (first version, no gap) lost data every few groups and stalled; the paced sender
+above fixed it.
+
 ## What blocks or limits a phone-only update
 
 - **The remote must be reachable.** A bonded remote only advertises to its host; put it in pairing mode
@@ -224,5 +238,5 @@ remote over the air yet (the PnP and name values were seen in the Shield's log).
   any iOS browser except Bluefy-style apps; macOS hides the GAP service, so Appearance is unreadable there
   and the verdict is "unknown".
 - **Bonding/encryption:** not needed and not asked for (pairing mode 1 = wait for the central).
-- Untested on hardware: radio throughput, the erase-time risk above, and whether 0x26 reaches the phone
-  before the reset.
+- Seen on hardware (see Hardware results): about 2 min per update, the 28-sector erase did not drop the
+  link, and 0x26 reached the phone before the reset. Only one unit and one phone tested.
