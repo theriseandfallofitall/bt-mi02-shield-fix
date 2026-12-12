@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b6ef3">
+<title>Fix my Mi remote for NVIDIA Shield</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Fix my Mi remote</h1>
+  <p class="sub">Makes the Xiaomi / Mi Bluetooth remote work with NVIDIA Shield and other Android TV boxes. No tools, no soldering.</p>
+</header>
+<main>
+  <div id="mockbanner" class="banner" hidden></div>
+
+  <section id="s-browser" class="card" hidden>
+    <h2>Open this page in a different browser</h2>
+    <div id="browser-help"></div>
+  </section>
+
+  <section id="s-ready" class="card" hidden>
+    <h2>1. Get the remote ready</h2>
+    <ol class="steps">
+      <li>If the remote is paired with your TV box, <b>unplug the TV box</b> or turn its Bluetooth off. Otherwise the remote reconnects to it and your phone cannot see it.</li>
+      <li>Put <b>fresh batteries</b> in the remote.</li>
+      <li>Turn on <b>Bluetooth</b> on this phone<span id="loc-note"> (and <b>Location</b>, Android needs it to find nearby devices)</span>.</li>
+      <li>Hold <b id="pair-buttons"></b> together for about 5 seconds, until the light blinks.</li>
+    </ol>
+    <div class="illus" id="illus" hidden></div>
+    <button id="btn-find" class="big">The light is blinking: find my remote</button>
+    <p class="hint">Your phone will show a list. Pick <b>MI RC</b> or <b>Xiaomi RC</b>, then tap Pair / Connect.</p>
+  </section>
+
+  <section id="s-busy" class="card" hidden>
+    <h2 id="busy-title">Working...</h2>
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="busy-text"></p>
+  </section>
+
+  <section id="s-fixable" class="card" hidden>
+    <h2>This remote can be fixed</h2>
+    <p>Connected to <b id="dev-name">your remote</b>. It is the right model and has the original software.</p>
+    <button id="btn-fix" class="big">Fix my remote</button>
+    <p class="linkline"><button class="link" id="btn-cancel-fixable">Choose another remote</button></p>
+  </section>
+
+  <section id="s-fixed" class="card" hidden>
+    <h2>This remote is already fixed</h2>
+    <p>Nothing to do here. Go ahead and pair it with your TV box.</p>
+    <button id="btn-to-pair" class="big">How do I pair it?</button>
+    <p class="linkline"><button class="link" id="btn-undo">Undo: put back the original software</button></p>
+  </section>
+
+  <section id="s-unknown" class="card" hidden>
+    <h2>Unknown remote: not safe to update</h2>
+    <p>This does not look like the remote this page was made for, so we stopped before changing anything. Nothing was changed.</p>
+    <p>If you think this is a mistake, please <a id="issues-link" href="https://github.com/theriseandfallofitall/bt-mi02-shield-fix/issues" target="_blank" rel="noopener">tell us on GitHub</a> and include the log from "Details for nerds" below.</p>
+    <button id="btn-retry-unknown" class="big secondary">Try a different remote</button>
+  </section>
+
+  <section id="s-update" class="card" hidden>
+    <h2 id="upd-title">Updating your remote</h2>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div>
+    <p class="pct"><b id="pct">0%</b> <span id="eta"></span></p>
+    <p id="upd-text">Starting...</p>
+    <p class="warn">Keep this page open and the phone close to the remote. Do not press remote buttons.</p>
+  </section>
+
+  <section id="s-error" class="card" hidden>
+    <h2 id="err-title">That did not work</h2>
+    <p id="err-text"></p>
+    <p>Your remote will not be damaged, just try again.</p>
+    <button id="btn-again" class="big">Try again</button>
+    <p class="hint">Still stuck after a few tries? See the <a href="https://github.com/theriseandfallofitall/bt-mi02-shield-fix/blob/main/docs/hardware-and-flashing.md" target="_blank" rel="noopener">wired recovery guide</a> for the worst case.</p>
+  </section>
+
+  <section id="s-done" class="card" hidden>
+    <h2 id="done-title">Done! Now pair it with your TV</h2>
+    <ol class="steps" id="done-steps">
+      <li>If the remote shows up in this phone's Bluetooth settings, choose <b>Forget / Unpair</b>.</li>
+      <li>Turn the TV box back on (or its Bluetooth back on).</li>
+      <li>On the Android TV / Shield: <b>Settings → Remotes &amp; Accessories → Add accessory</b>.</li>
+      <li>Hold <b class="pair-buttons-copy"></b> on the remote for about 5 seconds until the light blinks. It should appear on the TV.</li>
+    </ol>
+    <button id="btn-restart" class="big secondary">Fix another remote</button>
+  </section>
+
+  <details id="nerds" class="card">
+    <summary>Details for nerds</summary>
+    <p>The remote has a Bluetooth LE firmware update service. This page writes a patched image to it with Web Bluetooth; the image is checked (SHA-256) before sending and the remote is identified before anything is written. Source and docs: <a href="https://github.com/theriseandfallofitall/bt-mi02-shield-fix" target="_blank" rel="noopener">GitHub</a>.</p>
+    <p id="manifest-info"></p>
+    <div class="logbar"><button id="btn-copylog" class="small">Copy log</button><span id="copied" hidden>Copied</span></div>
+    <pre id="log" aria-label="Log"></pre>
+  </details>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h2 id="dlg-title"></h2>
+    <p id="dlg-text"></p>
+    <div class="dlgbtns">
+      <button value="cancel" class="secondary">Cancel</button>
+      <button value="ok" id="dlg-ok" class="primary">Start</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

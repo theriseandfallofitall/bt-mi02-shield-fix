@@ -13,7 +13,21 @@ wires (VCC, GND, TX, RX) and no TM or reset pin:
   HID UUID list, general-discoverable flag), with the boot CRCs updated. After flashing it, the Shield
   lists, bonds and uses the remote.
 
-## Run
+## Fix it from your phone (no wires)
+
+The remote has a built-in Bluetooth update feature, so the fix can be installed from a phone:
+
+1. On an Android phone, open **https://theriseandfallofitall.github.io/bt-mi02-shield-fix/** in Chrome
+   (iPhone: install the free *Bluefy* browser and open the link there).
+2. Turn the TV box off, hold **Home + Menu** on the remote for 5 seconds, tap *Find remote*.
+3. Tap *Fix my remote* and wait a minute or two. The page then tells you how to pair it with your TV.
+
+The page checks it is the right remote before changing anything, and has an undo. How it works:
+[docs/ota-protocol.md](docs/ota-protocol.md). The problem is probably not Shield-only: any Android TV /
+Google TV box using the standard *Add accessory* screen likely hides this remote
+([research](docs/research/pairing-buttons-and-hosts.md); only the Shield has been tested).
+
+## Run (wired, over UART)
 
 ```sh
 python -m pip install -r requirements.txt
@@ -42,8 +56,10 @@ The bootloader is in mask ROM, so a bad write can always be reverted over UART.
 ## Repo map
 
 - `firmware/`: the original 512 KB flash dump and the patched image (hashes in [docs/firmware-analysis.md](docs/firmware-analysis.md)).
-- `tools/`: scripts, by group: `uart/` (ROM bootloader dump, flash, verify, log), `patch/` (build and emulator-test the fix), `ble/` (advertisement scanner), `re/` (disassembly helpers). Every script is listed in [docs/tools.md](docs/tools.md).
+- `tools/`: scripts, by group: `uart/` (ROM bootloader dump, flash, verify, log), `patch/` (build and emulator-test the fix), `ble/` (advertisement scanner), `ota/` (over-the-air update images, PC tool and emulator test), `re/` (disassembly helpers). Every script is listed in [docs/tools.md](docs/tools.md).
+- `web/`: the phone page that applies the fix over Bluetooth; `web/js/ota-protocol.js` speaks the remote's update protocol, `web/firmware/` holds the update images built by `tools/ota/build_ota_image.py`.
 - `docs/`: one document per topic (index below).
+- `.github/`: the workflow that publishes `web/` to GitHub Pages.
 - `.githooks/`: the pre-commit layout check (turn it on in a fresh clone with `git config core.hooksPath .githooks`).
 
 ## Docs
@@ -53,6 +69,8 @@ The bootloader is in mask ROM, so a bad write can always be reverted over UART.
 | [docs/hardware-and-flashing.md](docs/hardware-and-flashing.md) | Board, wiring, entering the ROM bootloader without TM/RESET, dump/flash/verify/restore, the remote's UART log and pairing combo |
 | [docs/firmware-analysis.md](docs/firmware-analysis.md) | Flash map, partition tables and CRCs, BLE identity, advertising, HID report map, GATT, security, connection parameters, firmware images and hashes |
 | [docs/shield-pairing-fix.md](docs/shield-pairing-fix.md) | The Shield problem, how it was traced, root cause, the patch byte by byte (hook source included), verification and results |
+| [docs/research/pairing-buttons-and-hosts.md](docs/research/pairing-buttons-and-hosts.md) | Which buttons start pairing (key-id to HID usage table) and whether the Shield problem affects other Android TV hosts |
+| [docs/ota-protocol.md](docs/ota-protocol.md) | The remote's over-the-air update service and bootloader: GATT layout, commands, image layout, failure handling, BLE fingerprint |
 | [docs/tools.md](docs/tools.md) | Every script: what it does, usage, dependencies |
 | [docs/uart-wrapper.md](docs/uart-wrapper.md) | The original `uart_phy62x2.py` wrapper this work started from, and why it needed replacing for this board |
 | [docs/moves.md](docs/moves.md) | Files moved or renamed, old path → new path |

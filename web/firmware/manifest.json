@@ -1,0 +1,136 @@
+{
+  "images": {
+    "fix": {
+      "file": "fix-ota.bin",
+      "size": 110992,
+      "sha256": "1051b70de49f44c1843400fa2ea49558b7f4f72da960183f9f4e6c1de0432dc8",
+      "crc": 29160,
+      "crcAlgorithm": "CRC-16/CCITT-FALSE over the whole stream",
+      "version": 65537,
+      "imageType": 0,
+      "otaFlag": 0,
+      "framePayload": 16,
+      "framesPerGroup": 16,
+      "stageAddress": "0x55000",
+      "target": "fixed",
+      "layout": {
+        "entries": 17,
+        "segments": [
+          {
+            "flash": "0x03000",
+            "size": 144,
+            "crc16": "0x0B2D"
+          },
+          {
+            "flash": "0x11000",
+            "size": 16384,
+            "crc16": "0xBD2F"
+          },
+          {
+            "flash": "0x15000",
+            "size": 13168,
+            "crc16": "0x2E8F"
+          },
+          {
+            "flash": "0x20000",
+            "size": 16384,
+            "crc16": "0x4BBB"
+          },
+          {
+            "flash": "0x24000",
+            "size": 16384,
+            "crc16": "0xCB86"
+          },
+          {
+            "flash": "0x28000",
+            "size": 16384,
+            "crc16": "0xE219"
+          },
+          {
+            "flash": "0x2C000",
+            "size": 16384,
+            "crc16": "0xBCBF"
+          },
+          {
+            "flash": "0x30000",
+            "size": 11664,
+            "crc16": "0xD517"
+          }
+        ]
+      }
+    },
+    "original": {
+      "file": "original-ota.bin",
+      "size": 110896,
+      "sha256": "03bdcd1b9a5e2603560dc8c05fbb137706232392280a9c08f47a8b186c96d2d5",
+      "crc": 62033,
+      "crcAlgorithm": "CRC-16/CCITT-FALSE over the whole stream",
+      "version": 65536,
+      "imageType": 0,
+      "otaFlag": 0,
+      "framePayload": 16,
+      "framesPerGroup": 16,
+      "stageAddress": "0x55000",
+      "target": "original",
+      "layout": {
+        "entries": 17,
+        "segments": [
+          {
+            "flash": "0x03000",
+            "size": 144,
+            "crc16": "0x8955"
+          },
+          {
+            "flash": "0x11000",
+            "size": 16384,
+            "crc16": "0xBD2F"
+          },
+          {
+            "flash": "0x15000",
+            "size": 13168,
+            "crc16": "0x2E8F"
+          },
+          {
+            "flash": "0x20000",
+            "size": 16384,
+            "crc16": "0x4BBB"
+          },
+          {
+            "flash": "0x24000",
+            "size": 16384,
+            "crc16": "0x15D4"
+          },
+          {
+            "flash": "0x28000",
+            "size": 16384,
+            "crc16": "0xE219"
+          },
+          {
+            "flash": "0x2C000",
+            "size": 16384,
+            "crc16": "0xE9D4"
+          },
+          {
+            "flash": "0x30000",
+            "size": 11568,
+            "crc16": "0xD3AE"
+          }
+        ]
+      }
+    }
+  },
+  "fingerprint": {
+    "common": {
+      "name": "Xiaomi RC",
+      "firmwareRevision": "1766_HRM2199_240614P",
+      "pnpId": "011727b9324c4a",
+      "otaVersion": "0000000100"
+    },
+    "original": {
+      "appearance": 964
+    },
+    "fixed": {
+      "appearance": 384
+    }
+  }
+}

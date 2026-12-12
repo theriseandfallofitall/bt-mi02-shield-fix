@@ -5,11 +5,12 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | Dependency | Needed by | Install |
 |---|---|---|
 | pyserial | everything in `tools/uart/`, `tools/patch/fix_remote.py` | `pip install -r requirements.txt` |
-| bleak | `tools/ble/ble_scan.py` | `pip install bleak` |
+| bleak | `tools/ble/ble_scan.py`, `tools/ota/ota_flash.py` | `pip install bleak` |
 | capstone | `tools/re/phy_re.py` | `pip install capstone` |
-| unicorn | `tools/patch/test_hook_emulated.py` | `pip install unicorn` |
+| unicorn | `tools/patch/test_hook_emulated.py`, `tools/ota/test_ota_emulated.py` | `pip install unicorn` |
+| node (optional) | `tools/ota/test_ota_emulated.py` (JS cross-check) | nodejs.org |
 
-`tools/patch/build_shield_patch.py` needs only the standard library.
+`tools/patch/build_shield_patch.py` and `tools/ota/build_ota_image.py` need only the standard library.
 
 ## `tools/patch/`: the fix
 
@@ -30,6 +31,17 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | `tools/uart/uart_log.py` | `PORT [SECONDS] [--save FILE]`: shows the remote's own debug log at 115200 and reopens the port when the USB adapter drops. |
 | `tools/uart/rdwr_phy62x2.py` | pvvx's PHY62x2 utility (from [pvvx/THB2](https://github.com/pvvx/THB2), version 08.02.25, unmodified). The flash script uses its erase/write commands. License: `tools/uart/THB2-LICENSE.txt`. |
 | `tools/uart/uart_phy62x2.py` | The original wrapper around pvvx's utility (monitor, command repeater, backup for boards with TM/RESET). Kept for boards that have those pins; see [uart-wrapper.md](uart-wrapper.md). |
+
+## `tools/ota/`: update over the air
+
+Protocol and image layout: [ota-protocol.md](ota-protocol.md).
+
+| Script | What it does |
+|---|---|
+| `tools/ota/build_ota_image.py` | No arguments: builds `web/firmware/fix-ota.bin` and `web/firmware/original-ota.bin` from the two images in `firmware/`, plus `web/firmware/manifest.json` (size, SHA-256, CRC, version, expected fingerprint). `TARGET OUT`: one stream from any full image of this firmware. Checks the result against a model of the SLB install. |
+| `tools/ota/ota_flash.py` | PC equivalent of the phone page (bleak). `scan [SECONDS]`, `info ADDR` (fingerprint: original, fixed or unknown), `flash ADDR fix\|original [--force]`. Remote in pairing mode (Home + Menu). |
+| `tools/ota/test_ota_emulated.py` | Runs the remote's OTA service code and the SLB bootloader in Unicorn on the streams, from both starting firmwares; checks the result equals the target image, the boot CRCs, the failure paths (corrupt frame, lost frame, power cut during install) and that `web/js/ota-protocol.js` (under node) sends the same bytes as `ota_flash.py`. Prints `ALL TESTS PASS`. |
+| `tools/ota/ota_js_harness.mjs` | Helper for the test: runs `web/js/ota-protocol.js` under node with a mocked Web Bluetooth GATT server. |
 
 ## `tools/ble/`: radio
 

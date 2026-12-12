@@ -51,8 +51,9 @@ of this remote probably share it.
 | 0x3C000 | 8 KB | Flash file system (pairing records, settings): two empty sector headers in the dump |
 | 0x3E000 | to 0x80000 | Empty |
 
-There is an OTA bootloader, but the app has **no OTA GATT service**, so firmware updates over the
-air are not possible without adding one. UART is the update path.
+The app has an OTA GATT service (0xFEB3) that stages an image at 0x55000; the SLB bootloader at
+0x5000 checks and installs it on the next boot. Protocol, image layout and fingerprint:
+[ota-protocol.md](ota-protocol.md). UART stays the recovery path.
 
 ### App partition table and boot CRCs
 
