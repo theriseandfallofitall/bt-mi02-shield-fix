@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import build_ota_image as B  # noqa: E402
+import build_dumper as D  # noqa: E402
 import ota_flash as F  # noqa: E402
 
 XIP, RAM, PERI, HEAP, STACK, RET = 0x11000000, 0x1FFF0000, 0x40000000, 0x30000000, 0x31000000, 0x32000000
@@ -212,13 +213,23 @@ class AppDevice:
 
 
 # ---------------------------------------------------------------- SLB side
-def slb_boot(flash, budget=None):
-    """Run the SLB (scatter-load, then main 0x1FFF368E) up to the jump into the app."""
+def slb_boot(flash, budget=None, protect_xip=False):
+    """Run the SLB (scatter-load, then main 0x1FFF368E) up to the jump into the app.
+
+    protect_xip models hardware faithfully for the XIP-only path: CPU stores to the 0x11xxxxxx flash
+    window are ignored (only the flash-controller stubs change flash), so the loader's copy-from-0 of
+    an XIP entry is a no-op as on silicon. The full-install path makes no CPU store to flash, so it
+    leaves protect_xip off (default) and behaves exactly as before.
+    """
     ram = bytearray(0x10000)
     for i in range(4):                                         # what the ROM loads, table at 0x2100
         f, s, r, c = struct.unpack_from("<4I", flash, 0x2100 + 16 * i)
         ram[r - RAM:r - RAM + s] = flash[f:f + s]
     m = Machine(flash, ram)
+    if protect_xip:
+        from unicorn import UC_HOOK_MEM_WRITE_PROT, UC_PROT_EXEC, UC_PROT_READ
+        m.mu.mem_protect(XIP, 0x80000, UC_PROT_READ | UC_PROT_EXEC)
+        m.mu.hook_add(UC_HOOK_MEM_WRITE_PROT, lambda *a: True)   # ignore CPU stores to flash
     m.budget = budget
     res = {}
     m.stub(0xED6, lambda a, b, *_: 0 if _cstr(m, a) == _cstr(m, b) else 1)   # ROM strcmp
@@ -264,6 +275,76 @@ def check_boot(res, target):
         if r >= RAM:
             assert res["ram"][r - RAM:r - RAM + s] == target[0x11000 + f:0x11000 + f + s], "segment %x" % r
     assert res["entry"] == struct.unpack_from("<I", target, 0x11000 + 0x414 + 4)[0]
+
+
+# ---------------------------------------------------------------- reader (dump) side
+def reader_blob():
+    """(reader_bytes, run_addr, dispatch_addr, g_notify_addr) from the committed install stream."""
+    stream = open(os.path.join(ROOT, "firmware", "reader-ota.bin"), "rb").read()
+    off, run, size, crc = struct.unpack_from("<4I", stream, 0x20)      # entry 1 in the staging head
+    reader = stream[0x1000 + off:0x1000 + off + size]
+    i = reader.index(b"RDR1")
+    _ver, disp, pnot = struct.unpack_from("<3I", reader, i + 4)
+    return reader, run, disp, pnot
+
+
+class ReaderDevice:
+    """The dump reader running from free flash (0x33000) over a given flash image.
+
+    Drives the reader's actual compiled reader_dispatch() - the read path uses the XIP window and no
+    ROM, so the dump is proven directly; the write-back path uses the real ROM spif_* addresses,
+    stubbed to the emulated flash. BLE/RF is out of scope and not exercised.
+    """
+
+    def __init__(self, flash):
+        reader, run, self.disp, self.pnot = reader_blob()
+        self.m = m = Machine(flash, bytearray(0x10000))
+        m.mu.mem_write(run, reader)                              # reader present at 0x11033000
+        self.notes, self.reset = [], False
+        STUB = 0x30000401
+        m.stub(STUB, self._capture)                             # g_notify -> capture
+        m.mu.mem_write(self.pnot, struct.pack("<I", STUB))
+        m.stub(0x16FA9, lambda a, *_: m.erase(a) or 0)          # ROM spif_erase_sector
+        m.stub(0x17395, lambda a, s, n, *_: m.program(a, s, n) or 0)   # ROM spif_write
+        from unicorn import UC_HOOK_MEM_WRITE
+        m.mu.hook_add(UC_HOOK_MEM_WRITE, self._scb, begin=0xE000ED0C, end=0xE000ED0F)
+
+    def _capture(self, buf, ln, *_):
+        self.notes.append(self.m.rd(buf, ln))
+        return 0
+
+    def _scb(self, mu, access, addr, size, value, _):
+        if value == 0x05FA0004:                                 # SYSRESETREQ: the reader's reset
+            self.reset = True
+            mu.emu_stop()
+
+    def write(self, pkt):
+        """One GATT write (one frame). Returns (list of notify frames, reset flag)."""
+        self.notes = []
+        self.m.mu.mem_write(HEAP + 0xF000, bytes(pkt))
+        self.m.call(self.disp, HEAP + 0xF000, len(pkt))
+        return list(self.notes), self.reset
+
+
+def reader_dump(flash, block=256):
+    """Reconstruct the whole 512 KB by driving the reader's 0x2E over `flash`, as ota_dump.py does."""
+    dev = ReaderDevice(flash)
+    out = bytearray(0x80000)
+    for a in range(0, 0x80000, block):
+        notes, _ = dev.write(F.packet(F.CMD_READ, struct.pack("<IH", a, block)))
+        out[a:a + block] = b"".join(n[4:] for n in notes)
+    return bytes(out)
+
+
+def build_patch(flash):
+    """Run tools/patch/build_shield_patch.py on an image, as a PC would on a dump. Returns the bytes."""
+    work = os.path.join(ROOT, ".work", "dump"); os.makedirs(work, exist_ok=True)
+    i = os.path.join(work, "_in.bin"); o = os.path.join(work, "_out.bin")
+    open(i, "wb").write(flash)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "patch", "build_shield_patch.py"), i, o],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, "build_shield_patch failed: " + r.stderr
+    out = open(o, "rb").read(); os.remove(i); os.remove(o); return out
 
 
 # ---------------------------------------------------------------- transports
@@ -426,6 +507,68 @@ def main():
         check_boot(slb_boot(r["flash"]), fix)
     print("power cut after 1/10/25/40 flash operations of the install: next boot completes it")
     assert full["reason"] == "jump"
+
+    # ---------------------------------------------------------- dump reader (firmware/reader-ota.bin)
+    reader, run, disp, pnot = reader_blob()
+
+    # (a) build_dumper's XIP-only install stream, run through the real SLB, must preserve the original.
+    dstream, dinfo = D.build_install_stream(reader)
+    dev = AppDevice(orig)
+    de = {"size": len(dstream), "crc": B.crc16_ccitt(dstream), "version": 0x00020000, "imageType": 0, "otaFlag": 0}
+    ok, _ = asyncio.run(run_python(dev, dstream, de))
+    assert ok is True or ok is None, ok
+    inst = slb_boot(dev.m.flash(), protect_xip=True)["flash"]
+    assert inst[D.READER_FLASH:D.READER_FLASH + len(reader)] == reader, "reader not written to free flash"
+    for a, b, what in D.PROTECTED:
+        assert inst[a:b] == orig[a:b], "XIP-only install changed " + what
+    assert inst[0x11000:0x33000] == orig[0x11000:0x33000], "original app (SRAM images + code) not preserved"
+    hdr = struct.unpack_from("<4I", inst, 0x3000)
+    ent = struct.unpack_from("<4I", inst, 0x3010)
+    assert hdr == (1, 3, 0, 0xFFFFFFFF) and ent == (0, run, dinfo["reader_size"] + (-dinfo["reader_size"] % 4),
+                                                     B.crc16_arc(reader + b"\xff" * (-len(reader) % 4))), (hdr, ent)
+    jump = slb_boot(dev.m.flash(), protect_xip=True)["entry"]
+    reader_reset = struct.unpack_from("<I", reader, 4)[0]
+    boots = jump == reader_reset
+    print("reader install (XIP-only): original 0x11000-0x32FFF + BT addr + SLB + pairing all preserved; "
+          "reader at 0x%05X; boot table repointed {1,3,0,-1}" % D.READER_FLASH)
+    print("  KNOWN LIMIT (not a test failure): SLB jump target 0x%08X, reader reset 0x%08X -> stock SLB "
+          "%s hand control to a free-flash reader" % (jump, reader_reset, "DOES" if boots else "does NOT"))
+    assert not boots, "unexpected: document says the stock SLB cannot boot the free-flash reader"
+
+    # (b) the reader's protocol core: version, 0x2E reads, and the write-back staging path.
+    rdev = ReaderDevice(orig)
+    notes, _ = rdev.write(F.packet(F.CMD_VERSION, b"\x00"))
+    assert int.from_bytes(notes[0][5:9], "little") == F.READER_VERSION, "reader version reply"
+    for a in (0, 0x4000, 0x20000, 0x32000, 0x7FF00):
+        notes, _ = rdev.write(F.packet(F.CMD_READ, struct.pack("<IH", a, 256)))
+        assert b"".join(n[4:] for n in notes) == orig[a:a + 256], "0x2E read mismatch at 0x%05x" % a
+    # reader_dump drives the reader over a flash image that already holds the reader at 0x33000 (as a
+    # post-install device would), so the dump equals the original everywhere EXCEPT the reader's own
+    # region. That proves the read core is faithful; it does NOT mean a dump is possible on hardware
+    # (see the KNOWN LIMIT above: the stock SLB never runs the reader).
+    reader_len = len(reader_blob()[0])
+    dumped = reader_dump(orig)
+    assert dumped[:D.READER_FLASH] == orig[:D.READER_FLASH], "reader dump differs below the reader region"
+    assert dumped[D.READER_FLASH + reader_len:] == orig[D.READER_FLASH + reader_len:], "reader dump differs above the reader region"
+    print("reader core: version 0x%08X; 0x2E reads match flash; dump faithful outside the reader's own region"
+          % F.READER_VERSION)
+    print("CONCLUSION: reader install + read logic are correct in emulation, but the stock SLB does not "
+          "hand control to a free-flash reader, so an over-the-air dump is NOT viable (see docs/firmware-dump-ota.md).")
+
+    # The reader's write-back and a full dump->patch->upload round trip are logic that can only run
+    # AFTER the reader boots - which the stock SLB does not allow (above). They are not exercised as a
+    # hardware pipeline here. What IS hardware-viable is ota_upload.py: flashing an arbitrary full image
+    # over the stock OTA path. Prove that directly (dump -> patch is already covered by build_shield_patch).
+    import ota_upload as U
+    fixed = build_patch(orig)                       # same transform a PC does on a dump
+    assert fixed == fix, "build_shield_patch(orig) != shield-fix.bin"
+    ustream, uentry, uinfo = U.build_entry(fixed)
+    dev = AppDevice(orig)
+    ok, _ = asyncio.run(run_python(dev, ustream, uentry))
+    assert ok is True or ok is None, ok
+    check_boot(slb_boot(dev.m.flash()), fix)
+    print("ota_upload: an arbitrary full image -> OTA stream -> SLB install == target (hardware-viable)")
+
     print("ALL TESTS PASS")
 
 

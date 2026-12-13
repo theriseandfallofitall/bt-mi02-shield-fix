@@ -24,6 +24,8 @@ OTA_SERVICE, CH_READ, CH_WRITE, CH_INDICATE, CH_WRITE_NR, CH_NOTIFY = (BASE % u 
 GAP_NAME, GAP_APPEARANCE, DIS_FW_REV, DIS_PNP = (BASE % u for u in (0x2A00, 0x2A01, 0x2A26, 0x2A50))
 CMD_VERSION, CMD_VERSION_REPLY, CMD_REQUEST, CMD_REQUEST_REPLY = 0x20, 0x21, 0x22, 0x23
 CMD_REPORT, CMD_DONE, CMD_DONE_REPLY, CMD_DATA = 0x24, 0x25, 0x26, 0x2F
+CMD_READ = 0x2E                 # reader-only: read flash (tools/ota/reader); not in the stock app
+READER_VERSION = 0x00020000     # the 0x21 reply payload the dump reader sends (vs 0x00010000 app)
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
 
@@ -95,6 +97,18 @@ class OtaClient:
     async def version(self):
         await self._send(packet(CMD_VERSION, b"\x00", self._next_msgid()), True)
         return await self._wait(CMD_VERSION_REPLY, self.t["reply"], "version")
+
+    async def read_flash(self, addr, count):
+        """Read `count` bytes (<=256) from flash offset `addr` via the reader's 0x2E command."""
+        if not (0 < count <= 256):
+            raise OtaError("read block must be 1..256 bytes")
+        await self._send(packet(CMD_READ, struct.pack("<IH", addr, count), self._next_msgid()), True)
+        out = bytearray()
+        for _ in range((count + 15) // 16):
+            out += await self._wait(CMD_READ, self.t["reply"], "flash read 0x%05x" % addr)
+        if len(out) < count:
+            raise OtaError("short flash read at 0x%05x (%d/%d)" % (addr, len(out), count))
+        return bytes(out[:count])
 
     async def run(self, stream, entry, frame=16, group=16):
         if len(stream) != entry["size"]:

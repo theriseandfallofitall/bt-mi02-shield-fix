@@ -55,7 +55,7 @@ The bootloader is in mask ROM, so a bad write can always be reverted over UART.
 
 ## Repo map
 
-- `firmware/`: the original 512 KB flash dump and the patched image (hashes in [docs/firmware-analysis.md](docs/firmware-analysis.md)).
+- `firmware/`: the original 512 KB flash dump and the patched image (hashes in [docs/firmware-analysis.md](docs/firmware-analysis.md)); `reader-ota.bin` belongs to the read-out investigation in [docs/firmware-dump-ota.md](docs/firmware-dump-ota.md).
 - `tools/`: scripts, by group: `uart/` (ROM bootloader dump, flash, verify, log), `patch/` (build and emulator-test the fix), `ble/` (advertisement scanner), `ota/` (over-the-air update images, PC tool and emulator test), `re/` (disassembly helpers). Every script is listed in [docs/tools.md](docs/tools.md).
 - `web/`: the phone page that applies the fix over Bluetooth; `web/js/ota-protocol.js` speaks the remote's update protocol, `web/firmware/` holds the update images built by `tools/ota/build_ota_image.py`.
 - `docs/`: one document per topic (index below).
@@ -71,6 +71,7 @@ The bootloader is in mask ROM, so a bad write can always be reverted over UART.
 | [docs/shield-pairing-fix.md](docs/shield-pairing-fix.md) | The Shield problem, how it was traced, root cause, the patch byte by byte (hook source included), verification and results |
 | [docs/research/pairing-buttons-and-hosts.md](docs/research/pairing-buttons-and-hosts.md) | Which buttons start pairing (key-id to HID usage table) and whether the Shield problem affects other Android TV hosts |
 | [docs/ota-protocol.md](docs/ota-protocol.md) | The remote's over-the-air update service and bootloader: GATT layout, commands, image layout, failure handling, BLE fingerprint |
+| [docs/firmware-dump-ota.md](docs/firmware-dump-ota.md) | Reading firmware out over Bluetooth: designed, built, and why it is blocked on the stock remote; what works instead (upload) |
 | [docs/tools.md](docs/tools.md) | Every script: what it does, usage, dependencies |
 | [docs/uart-wrapper.md](docs/uart-wrapper.md) | The original `uart_phy62x2.py` wrapper this work started from, and why it needed replacing for this board |
 | [docs/moves.md](docs/moves.md) | Files moved or renamed, old path → new path |
