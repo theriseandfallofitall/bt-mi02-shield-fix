@@ -30,10 +30,33 @@ Goal: compare the real remote's wake behaviour with the BT-MI02's, so the BT-MI0
    `debugfs -R "dump /oem/firmware/friday.blkz friday.blkz"`.
 
 Local copies (git-ignored, not published: NVIDIA's code): `backups/shield-remote-fw/` (friday, Pepper,
-Thunderstrike, Blake blobs; `friday/` unpacked), `backups/shield-apks/` (accessory APKs), `backups/shield-ota/ota.zip`.
+Thunderstrike, Blake blobs; `friday/` unpacked), `backups/shield-apks/` (accessory and Bluetooth manager APKs; decompile with jadx).
+The OTA zip is re-downloadable from the URL above.
 
-## Next
+## Friday advertising templates (plain bytes in `friday.g2`, two copies at 0xFC78 and 0x20668)
 
-Disassemble `friday.g2` for its advertising when the host is asleep (look near `setAdvParam` and the
-directed/undirected advertising setup, manufacturer data, any wake payload) and compare with the BT-MI02's
-directed advertising ([firmware-analysis.md](../firmware-analysis.md)).
+| Flags | Rest | Likely use |
+|---|---|---|
+| `02 01 04` (not discoverable) | Appearance 0x0180, incomplete 16-bit UUIDs 1812/180F/180A, name `NVIDIA SHIELD Remote` | reconnect |
+| `02 01 06` (general discoverable) | same appearance and UUIDs | pairing |
+| `02 01 05` (limited discoverable) | same appearance and UUIDs | bundled-remote pairing |
+
+## Why the BT-MI02 cannot wake a sleeping Shield
+
+Not a wake packet. It is NVIDIA's Bluetooth manager (`com.nvidia.bluetooth.ShieldBluetoothManager`,
+`/system/app/ShieldBluetoothManager`), `ShieldBluetoothHandler`:
+
+- On `SCREEN_OFF`, if `persist.sys.bt_hid_disconnect` is true (default; it is true on this Shield), `disconnectHid()`
+  sends NVIDIA custom command 15 (disconnect) to **every connected HID device that is not an NVIDIA device**.
+- "NVIDIA device" is decided by name only (`ShieldBluetoothUtils.isNvLEDevice`): LE device whose name equals
+  `NVIDIA SHIELD Remote` (Friday) or `SHIELD Remote` (Pepper). NVIDIA remotes therefore stay connected while asleep.
+- Android wakes on any key-down from a connected external device (`WAKE_REASON_WAKE_KEY`; the Shield remote's
+  `Vendor_0955_Product_7213.idc/.kl` carry no special wake flags). So the Shield remote wakes it only because it is
+  still connected; the BT-MI02 (`Xiaomi RC`) has been disconnected and its directed advertising is not acted on.
+- Turning the policy off needs `setprop persist.sys.bt_hid_disconnect false`, which ADB shell cannot do (needs root).
+
+Fix options for the remote: advertise and report (GAP Device Name 0x2A00) the name `SHIELD Remote` or
+`NVIDIA SHIELD Remote`. Side effect: the Shield's manager then treats it as a Pepper/Friday remote (IR writes,
+accessory firmware update checks), which fail on the BT-MI02's services and need testing. 31-byte advert
+budget: flags 3 + appearance 4 + UUID 0x1812 4 + `SHIELD Remote` 15 = 26 fits; `NVIDIA SHIELD Remote` (22) needs the
+scan response.
