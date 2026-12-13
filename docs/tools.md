@@ -5,11 +5,12 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | Dependency | Needed by | Install |
 |---|---|---|
 | pyserial | everything in `tools/uart/`, `tools/patch/fix_remote.py` | `pip install -r requirements.txt` |
-| bleak | `tools/ble/ble_scan.py` | `pip install bleak` |
+| bleak | `tools/ble/ble_scan.py`, `tools/ota/ota_flash.py` | `pip install bleak` |
 | capstone | `tools/re/phy_re.py` | `pip install capstone` |
-| unicorn | `tools/patch/test_hook_emulated.py` | `pip install unicorn` |
+| unicorn | `tools/patch/test_hook_emulated.py`, `tools/ota/test_ota_emulated.py` | `pip install unicorn` |
+| node (optional) | `tools/ota/test_ota_emulated.py` (JS cross-check) | nodejs.org |
 
-`tools/patch/build_shield_patch.py` needs only the standard library.
+`tools/patch/build_shield_patch.py` and `tools/ota/build_ota_image.py` need only the standard library.
 
 ## `tools/patch/`: the fix
 
@@ -31,6 +32,18 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | `tools/uart/rdwr_phy62x2.py` | pvvx's PHY62x2 utility (from [pvvx/THB2](https://github.com/pvvx/THB2), version 08.02.25, unmodified). The flash script uses its erase/write commands. License: `tools/uart/THB2-LICENSE.txt`. |
 | `tools/uart/uart_phy62x2.py` | The original wrapper around pvvx's utility (monitor, command repeater, backup for boards with TM/RESET). Kept for boards that have those pins; see [uart-wrapper.md](uart-wrapper.md). |
 
+## `tools/ota/`: update over the air
+
+Protocol and image layout: [ota-protocol.md](ota-protocol.md).
+
+| Script | What it does |
+|---|---|
+| `tools/ota/build_ota_image.py` | No arguments: builds `web/firmware/fix-ota.bin` and `web/firmware/original-ota.bin` from the two images in `firmware/`, plus `web/firmware/manifest.json` (size, SHA-256, CRC, version, expected fingerprint). `TARGET OUT`: one stream from any full image of this firmware. Checks the result against a model of the SLB install. |
+| `tools/ota/ota_flash.py` | PC equivalent of the phone page (bleak). `scan [SECONDS]`, `info ADDR` (fingerprint: original, fixed or unknown), `flash ADDR fix\|original [--force]`. Remote in pairing mode (Home + Menu). |
+| `tools/ota/ota_upload.py` | Flash **any** full 512 KB image over the OTA path (bleak): `scan`, `flash ADDR IMAGE.bin [--force]`. The other direction of `ota_dump.py`; use it to restore a dumped-and-patched image. |
+| `tools/ota/test_ota_emulated.py` | Runs the remote's OTA service code and the SLB bootloader in Unicorn on the streams, from both starting firmwares; checks the result equals the target image, the boot CRCs, the failure paths (corrupt frame, lost frame, power cut during install) and that `web/js/ota-protocol.js` (under node) sends the same bytes as `ota_flash.py`. Prints `ALL TESTS PASS`. |
+| `tools/ota/ota_js_harness.mjs` | Helper for the test: runs `web/js/ota-protocol.js` under node with a mocked Web Bluetooth GATT server. |
+
 ## `tools/ble/`: radio
 
 | Script | What it does |
@@ -42,3 +55,15 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | Script | What it does |
 |---|---|
 | `tools/re/phy_re.py` | `segments IMAGE`: the partition table with a CRC check. `disasm IMAGE START END`: Thumb disassembly. `params IMAGE`: finds the GAPRole/GAPBondMgr SetParameter functions and their calls. `xref IMAGE TEXT`: code that references a string. `strings IMAGE [REGEX]`: printable strings. |
+
+## `tools/ota/` firmware read-out (investigated, not viable)
+
+Over-the-air firmware **reading** does not work on the stock remote; the stock bootloader will not run a
+reader placed in free flash. Kept as a documented investigation — see
+[firmware-dump-ota.md](firmware-dump-ota.md). Do not expect these to work on hardware.
+
+| Script | What it does |
+|---|---|
+| `tools/ota/build_dumper.py` | Builds the XIP-only OTA stream that installs the reader into free flash (standard library). |
+| `tools/ota/ota_dump.py` | BLE driver that would read the firmware out if the reader could run (bleak). |
+| `tools/ota/reader/` | The reader's source and `build.py` (clang + ld.lld) producing `firmware/reader-ota.bin`. |

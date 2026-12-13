@@ -1,6 +1,25 @@
 {
-  "rootFiles": ["LICENSE", "requirements.txt", ".gitattributes"],
-  "groupedDirs": {"tools": ["uart", "patch", "ble", "re"]},
-  "codeMap": {"file": "docs/tools.md", "dirs": ["tools"]},
-  "untrackedOk": ["backups/"]
+  "rootFiles": [
+    "LICENSE",
+    "requirements.txt",
+    ".gitattributes"
+  ],
+  "groupedDirs": {
+    "tools": [
+      "uart",
+      "patch",
+      "ble",
+      "re",
+      "ota"
+    ]
+  },
+  "codeMap": {
+    "file": "docs/tools.md",
+    "dirs": [
+      "tools"
+    ]
+  },
+  "untrackedOk": [
+    "backups/"
+  ]
 }
