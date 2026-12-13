@@ -60,3 +60,23 @@ Fix options for the remote: advertise and report (GAP Device Name 0x2A00) the na
 accessory firmware update checks), which fail on the BT-MI02's services and need testing. 31-byte advert
 budget: flags 3 + appearance 4 + UUID 0x1812 4 + `SHIELD Remote` 15 = 26 fits; `NVIDIA SHIELD Remote` (22) needs the
 scan response.
+
+## Wake fix (built and emulator-tested; not yet tried on hardware)
+
+`tools/patch/build_wake_patch.py firmware/shield-fix.bin OUT.bin` renames the remote `SHIELD Remote` (Pepper's
+name, which fits the 31-byte advert): constant advert `02 01 06 | 03 19 80 01 | 0E 09 "SHIELD Remote" | 03 03 12 18 |
+04 0D 0C 05 00` (TX power field dropped), scan response `0E 09 "SHIELD Remote"`, and the 21-byte GAP Device Name
+constant at 0x11032554. `GAPRole_SetParameter` clears and copies both into its own 31-byte buffers
+(0x11022C94 / 0x11022CC0), so the hooks pass pointers to flash constants. Region sha256
+`ed1dce343ea01154b32f9d41fa1997e3e28bf06af42896aeaeb0b85aae64ef4d`.
+
+Checked: `tools/patch/test_wake_emulated.py` (all six call sites, data, name, CRCs); OTA stream built with
+`tools/ota/build_ota_image.py OUT.bin STREAM.bin` (17 entries) installs from both the original and the
+pairing-fix firmware in the `test_ota_emulated.py` emulator, and the result equals the image byte for byte.
+
+Expected side effects on the Shield, from the decompiled manager: it opens GATT looking for NVIDIA's service
+`00002000/2001-b89b-11e5-9912-ba0be0483c18`, logs "Failed to get Rsp" and leaves it; IR writes are refused the
+same way. While unpaired and in pairing mode, the Shield's own scan (name + HOGP) may auto-bond it.
+
+To test: flash, unpair `Xiaomi RC` on the Shield, pair again (the name is cached at bonding), put the Shield to
+sleep with the remote, wait a minute, press a key.

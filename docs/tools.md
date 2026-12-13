@@ -7,7 +7,7 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | pyserial | everything in `tools/uart/`, `tools/patch/fix_remote.py` | `pip install -r requirements.txt` |
 | bleak | `tools/ble/ble_scan.py`, `tools/ota/ota_flash.py` | `pip install bleak` |
 | capstone | `tools/re/phy_re.py` | `pip install capstone` |
-| unicorn | `tools/patch/test_hook_emulated.py`, `tools/ota/test_ota_emulated.py` | `pip install unicorn` |
+| unicorn | `tools/patch/test_hook_emulated.py`, `tools/patch/test_wake_emulated.py`, `tools/ota/test_ota_emulated.py` | `pip install unicorn` |
 | node (optional) | `tools/ota/test_ota_emulated.py` (JS cross-check) | nodejs.org |
 
 `tools/patch/build_shield_patch.py` and `tools/ota/build_ota_image.py` need only the standard library.
@@ -19,6 +19,8 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | `tools/patch/fix_remote.py` | One command for the whole job. `all PORT`: backup, patch, flash, verify. `quick PORT`: check the chip has the known firmware, then flash `firmware/shield-fix.bin`'s four sectors, no backup. `backup PORT`, `patch FILE`, `flash PORT IMAGE`, `restore PORT BACKUP` run the steps one at a time. Backups go to `backups/` (git-ignored). |
 | `tools/patch/build_shield_patch.py` | `IN OUT`: applies the fix described in [shield-pairing-fix.md](shield-pairing-fix.md) to any full dump of this firmware version. It checks the code regions and every replaced byte, so it refuses unknown or already-patched firmware. Leaves the unit's own address and pairings as they are. |
 | `tools/patch/test_hook_emulated.py` | `IMAGE`: runs the hook in Unicorn on the original advertising data. Checks the output, idempotence, no writes past the buffer, and unchanged call arguments. Prints `ALL TESTS PASS`. |
+| `tools/patch/build_wake_patch.py` | `SHIELD_FIX OUT`: adds the Shield wake fix (remote named `SHIELD Remote` in advert, scan response and GAP Device Name) on top of `firmware/shield-fix.bin`; same four sectors. Refuses anything else. Why and how: [research/shield-remote-firmware.md](research/shield-remote-firmware.md). |
+| `tools/patch/test_wake_emulated.py` | `IMAGE`: decodes the six redirected calls, runs both wake hooks in Unicorn, checks the data and length handed to `GAPRole_SetParameter`, the device name and the boot CRCs. Prints `ALL TESTS PASS`. |
 
 ## `tools/uart/`: the ROM bootloader
 
