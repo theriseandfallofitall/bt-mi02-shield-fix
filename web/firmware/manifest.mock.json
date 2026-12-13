@@ -1,7 +1,25 @@
 {
   "images": {
-    "fix": { "file": "fix-ota.bin", "size": 65536, "sha256": "mock", "name": "Shield fix" },
-    "original": { "file": "original-ota.bin", "size": 65536, "sha256": "mock", "name": "Original" }
+    "fix": {
+      "file": "fix-ota.bin",
+      "size": 65536,
+      "sha256": "mock",
+      "name": "Shield fix"
+    },
+    "wake": {
+      "file": "wake-ota.bin",
+      "size": 65536,
+      "sha256": "mock",
+      "name": "Shield fix + wake"
+    },
+    "original": {
+      "file": "original-ota.bin",
+      "size": 65536,
+      "sha256": "mock",
+      "name": "Original"
+    }
   },
-  "fingerprint": { "mock": true }
+  "fingerprint": {
+    "mock": true
+  }
 }

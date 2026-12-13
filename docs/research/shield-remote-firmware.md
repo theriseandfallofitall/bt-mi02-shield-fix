@@ -78,5 +78,8 @@ Expected side effects on the Shield, from the decompiled manager: it opens GATT 
 `00002000/2001-b89b-11e5-9912-ba0be0483c18`, logs "Failed to get Rsp" and leaves it; IR writes are refused the
 same way. While unpaired and in pairing mode, the Shield's own scan (name + HOGP) may auto-bond it.
 
+The phone page offers it as an experimental option (manifest image `wake`, file `web/firmware/wake-ota.bin`);
+`tools/ota/ota_flash.py flash ADDR wake` does the same from a PC.
+
 To test: flash, unpair `Xiaomi RC` on the Shield, pair again (the name is cached at bonding), put the Shield to
 sleep with the remote, wait a minute, press a key.

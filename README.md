@@ -22,7 +22,9 @@ The remote has a built-in Bluetooth update feature, so the fix can be installed 
 2. Turn the TV box off, hold **Home + Menu** on the remote for 5 seconds, tap *Find remote*.
 3. Tap *Fix my remote* and wait a minute or two. The page then tells you how to pair it with your TV.
 
-The page checks it is the right remote before changing anything, and has an undo. How it works:
+The page checks it is the right remote before changing anything, and has an undo. It also offers an
+*experimental* extra that lets the remote wake a sleeping Shield: it renames the remote *SHIELD Remote*,
+because the Shield disconnects other remotes when it sleeps ([why](docs/research/shield-remote-firmware.md)). How it works:
 [docs/ota-protocol.md](docs/ota-protocol.md). The problem is probably not Shield-only: any Android TV /
 Google TV box using the standard *Add accessory* screen likely hides this remote
 ([research](docs/research/pairing-buttons-and-hosts.md); only the Shield has been tested).

@@ -169,7 +169,7 @@ air is byte-identical (flash 0x00000-0x54FFF) to one flashed over UART, and the 
 - XIP entries, after the dummies, rewrite: the boot table sector 0x3000 (0x90 bytes), the SRAM-image
   area 0x11000-0x1837F, and the app 0x20000-0x32D8F in 16 KB pieces. Each piece reaches into its last
   sector, so every app sector 0x20000-0x32FFF is erased and rewritten.
-- 17 entries; `fix-ota.bin` 110992 bytes, `original-ota.bin` 110896 bytes (sizes, SHA-256 and CRC in
+- 17 entries; `fix-ota.bin` 110992 bytes, `wake-ota.bin` 111072 bytes, `original-ota.bin` 110896 bytes (sizes, SHA-256 and CRC in
   `web/firmware/manifest.json`).
 - Never written: 0x0000-0x2FFF (boot info, SLB table), 0x4000 (Bluetooth address), 0x5000-0x7FFF (SLB),
   0x3C000-0x3DFFF (pairing store), 0x3F000 (IR-learn data, written by 0x1102D138). Checked by the builder
@@ -207,8 +207,9 @@ What a phone can read without bonding, all plain-read attributes:
 
 The fix changes the Appearance **characteristic** (code at 0x11024984/0x1102498C), not just the
 advertisement. Verdict (`readFingerprint`, mirrored in `ota_flash.py`): firmware revision and OTA reply
-must match; name and PnP vendor/product must match if readable; then Appearance 0x03C4 = original,
-0x0180 = fixed, anything else (or unreadable) = unknown. The DIS strings other than 0x2A26 are the TI
+must match; PnP vendor/product must match if readable; name `SHIELD Remote` with Appearance 0x0180 (or unreadable)
+= wake (the wake fix, [research/shield-remote-firmware.md](research/shield-remote-firmware.md)); otherwise the name must be
+`Xiaomi RC` if readable, then Appearance 0x03C4 = original, 0x0180 = fixed, unreadable = compatible, anything else = unknown. The DIS strings other than 0x2A26 are the TI
 defaults (`Model Number`, …). The values come from the firmware image; none has been read from a live
 remote over the air yet (the PnP and name values were seen in the Shield's log). Expected values are in
 `web/firmware/manifest.json` (`fingerprint`).

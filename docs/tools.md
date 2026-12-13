@@ -40,8 +40,8 @@ Protocol and image layout: [ota-protocol.md](ota-protocol.md).
 
 | Script | What it does |
 |---|---|
-| `tools/ota/build_ota_image.py` | No arguments: builds `web/firmware/fix-ota.bin` and `web/firmware/original-ota.bin` from the two images in `firmware/`, plus `web/firmware/manifest.json` (size, SHA-256, CRC, version, expected fingerprint). `TARGET OUT`: one stream from any full image of this firmware. Checks the result against a model of the SLB install. |
-| `tools/ota/ota_flash.py` | PC equivalent of the phone page (bleak). `scan [SECONDS]`, `info ADDR` (fingerprint: original, fixed or unknown), `flash ADDR fix\|original [--force]`. Remote in pairing mode (Home + Menu). |
+| `tools/ota/build_ota_image.py` | No arguments: builds `web/firmware/fix-ota.bin`, `web/firmware/wake-ota.bin` (the wake fix, built in memory from `firmware/shield-fix.bin` with `tools/patch/build_wake_patch.py`) and `web/firmware/original-ota.bin`, plus `web/firmware/manifest.json` (size, SHA-256, CRC, version, expected fingerprint). `TARGET OUT`: one stream from any full image of this firmware. Checks the result against a model of the SLB install. |
+| `tools/ota/ota_flash.py` | PC equivalent of the phone page (bleak). `scan [SECONDS]`, `info ADDR` (fingerprint: original, fixed, wake or unknown), `flash ADDR fix\|wake\|original [--force]`. Remote in pairing mode (Home + Menu). |
 | `tools/ota/ota_upload.py` | Flash **any** full 512 KB image over the OTA path (bleak): `scan`, `flash ADDR IMAGE.bin [--force]`. The other direction of `ota_dump.py`; use it to restore a dumped-and-patched image. |
 | `tools/ota/test_ota_emulated.py` | Runs the remote's OTA service code and the SLB bootloader in Unicorn on the streams, from both starting firmwares; checks the result equals the target image, the boot CRCs, the failure paths (corrupt frame, lost frame, power cut during install) and that `web/js/ota-protocol.js` (under node) sends the same bytes as `ota_flash.py`. Prints `ALL TESTS PASS`. |
 | `tools/ota/ota_js_harness.mjs` | Helper for the test: runs `web/js/ota-protocol.js` under node with a mocked Web Bluetooth GATT server. |

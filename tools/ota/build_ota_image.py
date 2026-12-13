@@ -1,7 +1,7 @@
 """Build the over-the-air update streams for the BT-MI02 remote (standard library only).
 
 Usage:
-  python tools/ota/build_ota_image.py                      # writes web/firmware/{fix,original}-ota.bin + manifest.json
+  python tools/ota/build_ota_image.py                      # writes web/firmware/{fix,wake,original}-ota.bin + manifest.json
   python tools/ota/build_ota_image.py TARGET.bin OUT.bin    # one stream from any full 512 KB image of this firmware
 
 The stream is exactly what the phone writes, in order, into the staging area at flash 0x55000 with
@@ -189,6 +189,17 @@ def describe(stream, info, version, target, filename):
             "framesPerGroup": 16, "stageAddress": "0x%05X" % STAGE, "target": target, "layout": info}
 
 
+def wake_image(root, fix):
+    """The Shield wake fix, built in memory from shield-fix.bin by tools/patch/build_wake_patch.py."""
+    sys.path.insert(0, os.path.join(root, "tools", "patch"))
+    import build_wake_patch as W
+    img = bytearray(fix)
+    W.apply(img)
+    if W.region_hash(img) != W.REGION_SHA256_WAKE:
+        raise SystemExit("wake fix does not match the tested build")
+    return bytes(img)
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.normpath(os.path.join(here, "..", ".."))
@@ -203,14 +214,16 @@ def main():
         sys.exit(__doc__)
     orig = open(os.path.join(root, "firmware", "original-dump.bin"), "rb").read()
     fix = open(os.path.join(root, "firmware", "shield-fix.bin"), "rb").read()
+    wake = wake_image(root, fix)
     out = os.path.join(root, "web", "firmware")
     os.makedirs(out, exist_ok=True)
     manifest = {"images": {}, "fingerprint": {}}
     for key, img, version, target, fname in (("fix", fix, 0x00010001, "fixed", "fix-ota.bin"),
+                                             ("wake", wake, 0x00010002, "wake", "wake-ota.bin"),
                                              ("original", orig, 0x00010000, "original", "original-ota.bin")):
         stream, info = build_stream(img)
         # self-check: from either known firmware, the modelled install gives exactly the target
-        for start in (orig, fix):
+        for start in (orig, fix, wake):
             got = simulate_slb(start, stream)
             assert got[:STAGE] == img[:STAGE], "SLB model: result differs from target"
             for a, b, what in PROTECTED:
@@ -218,14 +231,18 @@ def main():
         open(os.path.join(out, fname), "wb").write(stream)
         manifest["images"][key] = describe(stream, info, version, target, fname)
         print("%-24s %6d bytes  crc 0x%04X  %d entries" % (fname, len(stream), crc16_ccitt(stream), info["entries"]))
-    fo, ff = fingerprint(orig), fingerprint(fix)
+    fo, ff, fw = fingerprint(orig), fingerprint(fix), fingerprint(wake)
     common = {k: fo[k] for k in ("name", "firmwareRevision", "pnpId")}
     assert all(ff[k] == v for k, v in common.items())
+    assert all(fw[k] == common[k] for k in ("firmwareRevision", "pnpId"))
     common["otaVersion"] = "0000000100"   # 0x21 reply payload, hard-coded at 0x1102F064
     manifest["fingerprint"] = {"common": common, "original": {"appearance": fo["appearance"]},
-                               "fixed": {"appearance": ff["appearance"]}}
+                               "fixed": {"appearance": ff["appearance"]},
+                               # wake fix: same firmware family, renamed (docs/research/shield-remote-firmware.md)
+                               "wake": {"appearance": fw["appearance"], "name": fw["name"]}}
     json.dump(manifest, open(os.path.join(out, "manifest.json"), "w"), indent=2)
-    print("manifest.json: original appearance 0x%04X, fixed 0x%04X" % (fo["appearance"], ff["appearance"]))
+    print("manifest.json: original appearance 0x%04X, fixed 0x%04X, wake 0x%04X %r"
+          % (fo["appearance"], ff["appearance"], fw["appearance"], fw["name"]))
 
 
 if __name__ == "__main__":
