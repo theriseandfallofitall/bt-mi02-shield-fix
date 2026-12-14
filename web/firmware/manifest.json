@@ -59,6 +59,65 @@
         ]
       }
     },
+    "wake": {
+      "file": "wake-ota.bin",
+      "size": 111072,
+      "sha256": "a292f6e823cd83cffae8a8e15fed19868b93105563f3e454d2a705514b14df1d",
+      "crc": 39438,
+      "crcAlgorithm": "CRC-16/CCITT-FALSE over the whole stream",
+      "version": 65538,
+      "imageType": 0,
+      "otaFlag": 0,
+      "framePayload": 16,
+      "framesPerGroup": 16,
+      "stageAddress": "0x55000",
+      "target": "wake",
+      "layout": {
+        "entries": 17,
+        "segments": [
+          {
+            "flash": "0x03000",
+            "size": 144,
+            "crc16": "0xDE2F"
+          },
+          {
+            "flash": "0x11000",
+            "size": 16384,
+            "crc16": "0xBD2F"
+          },
+          {
+            "flash": "0x15000",
+            "size": 13168,
+            "crc16": "0x2E8F"
+          },
+          {
+            "flash": "0x20000",
+            "size": 16384,
+            "crc16": "0x4BBB"
+          },
+          {
+            "flash": "0x24000",
+            "size": 16384,
+            "crc16": "0xDEB0"
+          },
+          {
+            "flash": "0x28000",
+            "size": 16384,
+            "crc16": "0xE219"
+          },
+          {
+            "flash": "0x2C000",
+            "size": 16384,
+            "crc16": "0x3AFE"
+          },
+          {
+            "flash": "0x30000",
+            "size": 11744,
+            "crc16": "0x6ECF"
+          }
+        ]
+      }
+    },
     "original": {
       "file": "original-ota.bin",
       "size": 110896,
@@ -131,6 +190,10 @@
     },
     "fixed": {
       "appearance": 384
+    },
+    "wake": {
+      "appearance": 384,
+      "name": "SHIELD Remote"
     }
   }
 }

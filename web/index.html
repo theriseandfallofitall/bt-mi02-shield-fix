@@ -30,7 +30,7 @@
     </ol>
     <div class="illus" id="illus" hidden></div>
     <button id="btn-find" class="big">The light is blinking: find my remote</button>
-    <p class="hint">Your phone will show a list. Pick <b>MI RC</b> or <b>Xiaomi RC</b>, then tap Pair / Connect.</p>
+    <p class="hint">Your phone will show a list. Pick <b>MI RC</b> or <b>Xiaomi RC</b> (<b>SHIELD Remote</b> if you added wake from sleep), then tap Pair / Connect.</p>
   </section>
 
   <section id="s-busy" class="card" hidden>
@@ -43,6 +43,7 @@
     <h2>This remote can be fixed</h2>
     <p>Connected to <b id="dev-name">your remote</b>. It is the right model and has the original software.</p>
     <button id="btn-fix" class="big">Fix my remote</button>
+    <p class="linkline"><button class="link" id="btn-wake-fixable">Fix it and let it wake the Shield from sleep (experimental)</button></p>
     <p class="linkline"><button class="link" id="btn-cancel-fixable">Choose another remote</button></p>
     <p class="linkline"><button class="link subtle report-link">Report this remote</button></p>
   </section>
@@ -51,7 +52,17 @@
     <h2>This remote is already fixed</h2>
     <p>Nothing to do here. Go ahead and pair it with your TV box.</p>
     <button id="btn-to-pair" class="big">How do I pair it?</button>
+    <p class="linkline"><button class="link" id="btn-wake">Also let it wake the Shield from sleep (experimental)</button></p>
     <p class="linkline"><button class="link" id="btn-undo">Undo: put back the original software</button></p>
+    <p class="linkline"><button class="link subtle report-link">Report this remote</button></p>
+  </section>
+
+  <section id="s-wake" class="card" hidden>
+    <h2>This remote is fixed and can wake the Shield</h2>
+    <p>It has the Shield fix plus wake from sleep, and calls itself <b>SHIELD Remote</b>. Nothing to do here.</p>
+    <button id="btn-to-pair-wake" class="big">How do I pair it?</button>
+    <p class="linkline"><button class="link" id="btn-unwake">Remove wake from sleep (keep the Shield fix)</button></p>
+    <p class="linkline"><button class="link" id="btn-undo-wake">Undo everything: put back the original software</button></p>
     <p class="linkline"><button class="link subtle report-link">Report this remote</button></p>
   </section>
 
@@ -86,6 +97,7 @@
     <h2 id="done-title">Done! Now pair it with your TV</h2>
     <ol class="steps" id="done-steps">
       <li>If the remote shows up in this phone's Bluetooth settings, choose <b>Forget / Unpair</b>.</li>
+      <li id="done-unpair-tv" hidden>On the Shield, remove the old remote first (<b>Settings → Remotes &amp; Accessories</b>, choose <b>Xiaomi RC</b> or <b>MI RC</b>, <b>Unpair</b>). It now shows up as <b>SHIELD Remote</b>.</li>
       <li>Turn the TV box back on (or its Bluetooth back on).</li>
       <li>On the Android TV / Shield: <b>Settings → Remotes &amp; Accessories → Add accessory</b>.</li>
       <li>Hold <b class="pair-buttons-copy"></b> on the remote for about 5 seconds until the light blinks. It should appear on the TV.</li>
@@ -113,6 +125,6 @@
   </form>
 </dialog>
 
-<script type="module" src="js/app.js?v=2026-12-12b"></script>
+<script type="module" src="js/app.js?v=2026-12-13a"></script>
 </body>
 </html>

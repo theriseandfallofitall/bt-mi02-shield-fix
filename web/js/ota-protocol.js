@@ -5,7 +5,7 @@
 const uuid16 = (u) => `0000${u.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
 
 // Bump on every change; app.js logs it so a bug report shows which code ran.
-export const PROTOCOL_VERSION = '2026-12-12b';
+export const PROTOCOL_VERSION = '2026-12-13a';
 
 export const OTA_SERVICE = uuid16(0xfeb3);
 export const OPTIONAL_SERVICES = [uuid16(0x1800), uuid16(0x180a), OTA_SERVICE];
@@ -110,8 +110,11 @@ export function verdictOf(fp, spec) {
   const c = spec?.common;
   if (!c) return 'unknown';
   if (fp.otaVersion !== c.otaVersion || fp.firmwareRevision !== c.firmwareRevision) return 'unknown';
-  if (fp.name != null && fp.name !== c.name) return 'unknown';
   if (fp.pnp != null && fp.pnp.slice(0, 10) !== c.pnpId.slice(0, 10)) return 'unknown';
+  // The wake fix renames the remote "SHIELD Remote"; every other check above still applies to it.
+  const w = spec.wake;
+  if (w?.name && fp.name === w.name) return fp.appearance === w.appearance || fp.appearance == null ? 'wake' : 'unknown';
+  if (fp.name != null && fp.name !== c.name) return 'unknown';
   if (fp.appearance === spec.original?.appearance) return 'original';
   if (fp.appearance === spec.fixed?.appearance) return 'fixed';
   // iOS and macOS hide the GAP service, so Appearance reads null. Everything else matched this firmware

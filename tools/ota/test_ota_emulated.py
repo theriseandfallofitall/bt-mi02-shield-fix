@@ -412,7 +412,9 @@ def main():
     assert ram[0x1FFF8DD8 - RAM:0x1FFF8DDD - RAM] == bytes([0x02, 0x08, 0x22, 0x04, 0x12]), "char properties"
     print("fingerprint: PnP %s, OTA char properties FED4..FED8 = 02 08 22 04 12" % pnp)
 
-    for key, start, target in (("fix", orig, fix), ("original", fix, orig)):
+    wake = B.wake_image(ROOT, fix)
+    for key, start, target in (("fix", orig, fix), ("original", fix, orig), ("wake", fix, wake),
+                               ("wake", orig, wake), ("fix", wake, fix)):
         entry, stream = man["images"][key], streams[key]
         assert B.crc16_ccitt(stream) == entry["crc"] and len(stream) == entry["size"]
         dev = AppDevice(start)
@@ -428,7 +430,7 @@ def main():
         for a, b, what in B.PROTECTED:
             assert res["flash"][a:b] == start[a:b], what
         print("%-8s %s -> %s: %d writes, final reply %s; SLB install: flash 0x0-0x54FFF == target, boot CRCs ok, "
-              "entry 0x%08x" % (key, "original" if start is orig else "fixed", entry["target"], len(pylog),
+              "entry 0x%08x" % (key, {id(orig): "original", id(fix): "fixed"}.get(id(start), "wake"), entry["target"], len(pylog),
                                 {True: "0x26 01", None: "none"}[ok], res["entry"]))
         again = slb_boot(res["flash"])            # second boot: no OTAF, plain boot
         check_boot(again, target)

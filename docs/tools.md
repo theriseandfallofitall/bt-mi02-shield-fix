@@ -7,7 +7,7 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | pyserial | everything in `tools/uart/`, `tools/patch/fix_remote.py` | `pip install -r requirements.txt` |
 | bleak | `tools/ble/ble_scan.py`, `tools/ota/ota_flash.py` | `pip install bleak` |
 | capstone | `tools/re/phy_re.py` | `pip install capstone` |
-| unicorn | `tools/patch/test_hook_emulated.py`, `tools/ota/test_ota_emulated.py` | `pip install unicorn` |
+| unicorn | `tools/patch/test_hook_emulated.py`, `tools/patch/test_wake_emulated.py`, `tools/ota/test_ota_emulated.py` | `pip install unicorn` |
 | node (optional) | `tools/ota/test_ota_emulated.py` (JS cross-check) | nodejs.org |
 
 `tools/patch/build_shield_patch.py` and `tools/ota/build_ota_image.py` need only the standard library.
@@ -19,6 +19,8 @@ Every script, by folder. Run them from the repo root. Python 3.8 or later.
 | `tools/patch/fix_remote.py` | One command for the whole job. `all PORT`: backup, patch, flash, verify. `quick PORT`: check the chip has the known firmware, then flash `firmware/shield-fix.bin`'s four sectors, no backup. `backup PORT`, `patch FILE`, `flash PORT IMAGE`, `restore PORT BACKUP` run the steps one at a time. Backups go to `backups/` (git-ignored). |
 | `tools/patch/build_shield_patch.py` | `IN OUT`: applies the fix described in [shield-pairing-fix.md](shield-pairing-fix.md) to any full dump of this firmware version. It checks the code regions and every replaced byte, so it refuses unknown or already-patched firmware. Leaves the unit's own address and pairings as they are. |
 | `tools/patch/test_hook_emulated.py` | `IMAGE`: runs the hook in Unicorn on the original advertising data. Checks the output, idempotence, no writes past the buffer, and unchanged call arguments. Prints `ALL TESTS PASS`. |
+| `tools/patch/build_wake_patch.py` | `SHIELD_FIX OUT`: adds the Shield wake fix (remote named `SHIELD Remote` in advert, scan response and GAP Device Name) on top of `firmware/shield-fix.bin`; same four sectors. Refuses anything else. Why and how: [research/shield-remote-firmware.md](research/shield-remote-firmware.md). |
+| `tools/patch/test_wake_emulated.py` | `IMAGE`: decodes the six redirected calls, runs both wake hooks in Unicorn, checks the data and length handed to `GAPRole_SetParameter`, the device name and the boot CRCs. Prints `ALL TESTS PASS`. |
 
 ## `tools/uart/`: the ROM bootloader
 
@@ -38,8 +40,8 @@ Protocol and image layout: [ota-protocol.md](ota-protocol.md).
 
 | Script | What it does |
 |---|---|
-| `tools/ota/build_ota_image.py` | No arguments: builds `web/firmware/fix-ota.bin` and `web/firmware/original-ota.bin` from the two images in `firmware/`, plus `web/firmware/manifest.json` (size, SHA-256, CRC, version, expected fingerprint). `TARGET OUT`: one stream from any full image of this firmware. Checks the result against a model of the SLB install. |
-| `tools/ota/ota_flash.py` | PC equivalent of the phone page (bleak). `scan [SECONDS]`, `info ADDR` (fingerprint: original, fixed or unknown), `flash ADDR fix\|original [--force]`. Remote in pairing mode (Home + Menu). |
+| `tools/ota/build_ota_image.py` | No arguments: builds `web/firmware/fix-ota.bin`, `web/firmware/wake-ota.bin` (the wake fix, built in memory from `firmware/shield-fix.bin` with `tools/patch/build_wake_patch.py`) and `web/firmware/original-ota.bin`, plus `web/firmware/manifest.json` (size, SHA-256, CRC, version, expected fingerprint). `TARGET OUT`: one stream from any full image of this firmware. Checks the result against a model of the SLB install. |
+| `tools/ota/ota_flash.py` | PC equivalent of the phone page (bleak). `scan [SECONDS]`, `info ADDR` (fingerprint: original, fixed, wake or unknown), `flash ADDR fix\|wake\|original [--force]`. Remote in pairing mode (Home + Menu). |
 | `tools/ota/ota_upload.py` | Flash **any** full 512 KB image over the OTA path (bleak): `scan`, `flash ADDR IMAGE.bin [--force]`. The other direction of `ota_dump.py`; use it to restore a dumped-and-patched image. |
 | `tools/ota/test_ota_emulated.py` | Runs the remote's OTA service code and the SLB bootloader in Unicorn on the streams, from both starting firmwares; checks the result equals the target image, the boot CRCs, the failure paths (corrupt frame, lost frame, power cut during install) and that `web/js/ota-protocol.js` (under node) sends the same bytes as `ota_flash.py`. Prints `ALL TESTS PASS`. |
 | `tools/ota/ota_js_harness.mjs` | Helper for the test: runs `web/js/ota-protocol.js` under node with a mocked Web Bluetooth GATT server. |

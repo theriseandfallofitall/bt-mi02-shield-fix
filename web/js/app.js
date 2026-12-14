@@ -23,7 +23,7 @@ window.addEventListener('error', (e) => log('JS error: ' + e.message));
 window.addEventListener('unhandledrejection', (e) => log('Unhandled: ' + (e.reason?.message || e.reason)));
 
 // --- screens -----------------------------------------------------------
-const SCREENS = ['s-browser', 's-ready', 's-busy', 's-fixable', 's-fixed', 's-unknown', 's-update', 's-error', 's-done'];
+const SCREENS = ['s-browser', 's-ready', 's-busy', 's-fixable', 's-fixed', 's-wake', 's-unknown', 's-update', 's-error', 's-done'];
 function show(id) {
   for (const s of SCREENS) $(s).hidden = s !== id;
   window.scrollTo({ top: 0 });
@@ -35,7 +35,7 @@ function busy(title, text) { $('busy-title').textContent = title; $('busy-text')
 
 // --- state -------------------------------------------------------------
 let proto, manifest, device, server;
-let mode = 'fix';            // 'fix' | 'undo'
+let mode = 'fix';            // 'fix' | 'wake' | 'original'
 let lastFraction = 0;
 let updating = false, wakeLock = null, abortCtl = null;
 
@@ -64,7 +64,7 @@ function browserProblem() {
 
 // --- init --------------------------------------------------------------
 async function loadModules() {
-  proto = await import(MOCK ? './ota-protocol.mock.js' : './ota-protocol.js?v=2026-12-12b');
+  proto = await import(MOCK ? './ota-protocol.mock.js' : './ota-protocol.js?v=2026-12-13a');
   log('Protocol version: ' + (proto.PROTOCOL_VERSION || 'old'));
   const url = MOCK ? 'firmware/manifest.mock.json' : 'firmware/manifest.json';
   const r = await fetch(url, { cache: 'no-cache' });
@@ -87,11 +87,11 @@ async function init() {
 
 // --- find + check ------------------------------------------------------
 async function findRemote() {
-  busy('Looking for your remote', 'Choose it from the list your phone shows: "MI RC" or "Xiaomi RC".');
+  busy('Looking for your remote', 'Choose it from the list your phone shows: "MI RC", "Xiaomi RC" or "SHIELD Remote".');
   try {
     if (MOCK) device = proto.mockRequestDevice();
     else device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'MI RC' }, { namePrefix: 'Xiaomi RC' }, { services: [proto.OTA_SERVICE] }],
+      filters: [{ namePrefix: 'MI RC' }, { namePrefix: 'Xiaomi RC' }, { namePrefix: 'SHIELD Remote' }, { services: [proto.OTA_SERVICE] }],
       optionalServices: proto.OPTIONAL_SERVICES,
     });
   } catch (e) {
@@ -125,6 +125,7 @@ async function connectAndCheck() {
     $('dev-name').textContent = fp.name || device.name || 'your remote';
     if (fp.verdict === 'original' || fp.verdict === 'compatible') { mode = 'fix'; show('s-fixable'); }
     else if (fp.verdict === 'fixed') show('s-fixed');
+    else if (fp.verdict === 'wake') show('s-wake');
     else show('s-unknown');
   } catch (e) {
     log('connect/check failed: ' + e.name + ': ' + e.message);
@@ -190,12 +191,15 @@ async function startUpdate(which) {
   const entry = manifest.images?.[which];
   if (!entry) { showError('Missing update file', 'This page has no "' + which + '" update. Please report this.'); return; }
   const mins = estimateMinutes(entry);
+  const keep = `Keep the phone close to the remote and keep this page open. It takes about ${mins} minute${mins > 1 ? 's' : ''}. Do not press any buttons on the remote.`;
   const ok = which === 'fix'
-    ? await confirmDialog('Ready to fix your remote?', `Keep the phone close to the remote and keep this page open. It takes about ${mins} minute${mins > 1 ? 's' : ''}. Do not press any buttons on the remote.`, 'Start')
+    ? await confirmDialog(lastFp?.verdict === 'wake' ? 'Remove wake from sleep?' : 'Ready to fix your remote?', keep, 'Start')
+    : which === 'wake'
+    ? await confirmDialog('Fix it and add wake from sleep?', 'Experimental. The Shield disconnects remotes that are not NVIDIA\'s when it goes to sleep, so they cannot wake it. This renames your remote "SHIELD Remote" so the Shield keeps it connected and a button press wakes it. You will need to unpair the old remote on the Shield and pair it again. ' + keep, 'Start')
     : await confirmDialog('Put back the original software?', `This undoes the fix, so the remote will no longer work with NVIDIA Shield. Only do this if you really want that. Keep the phone close and this page open (about ${mins} minute${mins > 1 ? 's' : ''}) and do not press remote buttons.`, 'Yes, undo the fix', true);
   if (!ok) return;
 
-  $('upd-title').textContent = which === 'fix' ? 'Fixing your remote' : 'Putting back the original';
+  $('upd-title').textContent = { fix: 'Fixing your remote', wake: 'Adding wake from sleep', original: 'Putting back the original' }[which];
   setProgress(0, 'Getting the update ready...');
   show('s-update');
   let bytes;
@@ -232,7 +236,8 @@ async function startUpdate(which) {
     updating = false; unlockScreen();
     try { device.gatt.disconnect(); } catch {}
     log('Update finished');
-    $('done-title').textContent = which === 'fix' ? 'Done! Now pair it with your TV' : 'Original software restored. Pair it with your TV again';
+    $('done-title').textContent = which === 'original' ? 'Original software restored. Pair it with your TV again' : 'Done! Now pair it with your TV';
+    $('done-unpair-tv').hidden = which !== 'wake';
     show('s-done');
   } catch (e) { onUpdateError(e); }
 }
@@ -262,7 +267,12 @@ function onUpdateError(e) {
 $('btn-find').onclick = findRemote;
 $('btn-fix').onclick = () => startUpdate('fix');
 $('btn-undo').onclick = () => startUpdate('original');
-$('btn-to-pair').onclick = () => { $('done-title').textContent = 'Pair it with your TV'; show('s-done'); };
+$('btn-wake').onclick = () => startUpdate('wake');
+$('btn-wake-fixable').onclick = () => startUpdate('wake');
+$('btn-unwake').onclick = () => startUpdate('fix');
+$('btn-undo-wake').onclick = () => startUpdate('original');
+$('btn-to-pair-wake').onclick = () => { $('done-title').textContent = 'Pair it with your TV'; $('done-unpair-tv').hidden = false; show('s-done'); };
+$('btn-to-pair').onclick = () => { $('done-title').textContent = 'Pair it with your TV'; $('done-unpair-tv').hidden = true; show('s-done'); };
 $('btn-cancel-fixable').onclick = () => { try { device?.gatt?.disconnect(); } catch {} show('s-ready'); };
 $('btn-retry-unknown').onclick = () => { try { device?.gatt?.disconnect(); } catch {} show('s-ready'); };
 $('btn-restart').onclick = () => show('s-ready');

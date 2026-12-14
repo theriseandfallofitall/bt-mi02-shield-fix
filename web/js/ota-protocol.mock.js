@@ -1,5 +1,5 @@
 // Simulated device for UI development. Same exports as ota-protocol.js.
-// Scenario via ?mock=original|fixed|unknown|fail  (also: ?mock=connectfail)
+// Scenario via ?mock=original|fixed|wake|unknown|fail  (also: ?mock=connectfail)
 export const PROTOCOL_VERSION = 'mock';
 
 export const OTA_SERVICE = '0000feb3-0000-1000-8000-00805f9b34fb';
@@ -21,7 +21,7 @@ export function mockRequestDevice() {
 
 export async function readFingerprint(server, spec) {
   await sleep(700);
-  const verdict = ['original', 'fixed', 'unknown'].includes(scenario) ? scenario : 'original';
+  const verdict = ['original', 'fixed', 'wake', 'unknown'].includes(scenario) ? scenario : 'original';
   return { verdict, appearance: 0x0180, name: 'MI RC', mock: true };
 }
 

@@ -3,7 +3,7 @@
 Usage:
   python tools/ota/ota_flash.py scan [SECONDS]
   python tools/ota/ota_flash.py info ADDR
-  python tools/ota/ota_flash.py flash ADDR fix|original [--force]
+  python tools/ota/ota_flash.py flash ADDR fix|wake|original [--force]
 
 Put the remote in pairing mode first (hold Home + Menu until the light blinks); a remote bonded to a
 TV only advertises to that TV. `flash` reads the fingerprint, refuses unknown firmware (unless
@@ -187,9 +187,12 @@ def verdict(fp, spec):
     c = spec["common"]
     if fp.get("otaVersion") != c["otaVersion"] or fp.get("firmwareRevision") != c["firmwareRevision"]:
         return "unknown"
-    if fp.get("name") is not None and fp["name"] != c["name"]:
-        return "unknown"
     if fp.get("pnpId") is not None and fp["pnpId"][:10] != c["pnpId"][:10]:
+        return "unknown"
+    w = spec.get("wake")
+    if w and fp.get("name") == w["name"]:   # the wake fix renames the remote
+        return "wake" if fp.get("appearance") in (w["appearance"], None) else "unknown"
+    if fp.get("name") is not None and fp["name"] != c["name"]:
         return "unknown"
     for v in ("original", "fixed"):
         if fp.get("appearance") == spec[v]["appearance"]:

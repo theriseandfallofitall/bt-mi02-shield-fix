@@ -22,7 +22,9 @@ The remote has a built-in Bluetooth update feature, so the fix can be installed 
 2. Turn the TV box off, hold **Home + Menu** on the remote for 5 seconds, tap *Find remote*.
 3. Tap *Fix my remote* and wait a minute or two. The page then tells you how to pair it with your TV.
 
-The page checks it is the right remote before changing anything, and has an undo. How it works:
+The page checks it is the right remote before changing anything, and has an undo. It also offers an
+*experimental* extra that lets the remote wake a sleeping Shield: it renames the remote *SHIELD Remote*,
+because the Shield disconnects other remotes when it sleeps ([why](docs/research/shield-remote-firmware.md)). How it works:
 [docs/ota-protocol.md](docs/ota-protocol.md). The problem is probably not Shield-only: any Android TV /
 Google TV box using the standard *Add accessory* screen likely hides this remote
 ([research](docs/research/pairing-buttons-and-hosts.md); only the Shield has been tested).
@@ -70,6 +72,7 @@ The bootloader is in mask ROM, so a bad write can always be reverted over UART.
 | [docs/firmware-analysis.md](docs/firmware-analysis.md) | Flash map, partition tables and CRCs, BLE identity, advertising, HID report map, GATT, security, connection parameters, firmware images and hashes |
 | [docs/shield-pairing-fix.md](docs/shield-pairing-fix.md) | The Shield problem, how it was traced, root cause, the patch byte by byte (hook source included), verification and results |
 | [docs/research/pairing-buttons-and-hosts.md](docs/research/pairing-buttons-and-hosts.md) | Which buttons start pairing (key-id to HID usage table) and whether the Shield problem affects other Android TV hosts |
+| [docs/research/shield-remote-firmware.md](docs/research/shield-remote-firmware.md) | Original 2019 SHIELD remote ("Friday") firmware, and why the BT-MI02 cannot wake a sleeping Shield |
 | [docs/ota-protocol.md](docs/ota-protocol.md) | The remote's over-the-air update service and bootloader: GATT layout, commands, image layout, failure handling, BLE fingerprint |
 | [docs/firmware-dump-ota.md](docs/firmware-dump-ota.md) | Reading firmware out over Bluetooth: designed, built, and why it is blocked on the stock remote; what works instead (upload) |
 | [docs/tools.md](docs/tools.md) | Every script: what it does, usage, dependencies |
