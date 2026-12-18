@@ -195,7 +195,7 @@ async function startUpdate(which) {
   const ok = which === 'fix'
     ? await confirmDialog(lastFp?.verdict === 'wake' ? 'Remove wake from sleep?' : 'Ready to fix your remote?', keep, 'Start')
     : which === 'wake'
-    ? await confirmDialog('Fix it and add wake from sleep?', 'Experimental. The Shield disconnects remotes that are not NVIDIA\'s when it goes to sleep, so they cannot wake it. This renames your remote "SHIELD Remote" so the Shield keeps it connected and a button press wakes it. You will need to unpair the old remote on the Shield and pair it again. ' + keep, 'Start')
+    ? await confirmDialog('Fix it and add wake from sleep?', 'The Shield disconnects remotes that are not NVIDIA\'s when it goes to sleep, so they cannot wake it. This renames your remote "SHIELD Remote" so the Shield keeps it connected and a button press wakes it. You will need to unpair the old remote on the Shield and pair it again. ' + keep, 'Start')
     : await confirmDialog('Put back the original software?', `This undoes the fix, so the remote will no longer work with NVIDIA Shield. Only do this if you really want that. Keep the phone close and this page open (about ${mins} minute${mins > 1 ? 's' : ''}) and do not press remote buttons.`, 'Yes, undo the fix', true);
   if (!ok) return;
 

@@ -41,7 +41,7 @@ The OTA zip is re-downloadable from the URL above.
 | `02 01 06` (general discoverable) | same appearance and UUIDs | pairing |
 | `02 01 05` (limited discoverable) | same appearance and UUIDs | bundled-remote pairing |
 
-## Why the BT-MI02 cannot wake a sleeping Shield
+## Why the stock BT-MI02 cannot wake a sleeping Shield
 
 Not a wake packet. It is NVIDIA's Bluetooth manager (`com.nvidia.bluetooth.ShieldBluetoothManager`,
 `/system/app/ShieldBluetoothManager`), `ShieldBluetoothHandler`:
@@ -61,7 +61,7 @@ accessory firmware update checks), which fail on the BT-MI02's services and need
 budget: flags 3 + appearance 4 + UUID 0x1812 4 + `SHIELD Remote` 15 = 26 fits; `NVIDIA SHIELD Remote` (22) needs the
 scan response.
 
-## Wake fix (built and emulator-tested; not yet tried on hardware)
+## Wake fix (works on hardware)
 
 `tools/patch/build_wake_patch.py firmware/shield-fix.bin OUT.bin` renames the remote `SHIELD Remote` (Pepper's
 name, which fits the 31-byte advert): constant advert `02 01 06 | 03 19 80 01 | 0E 09 "SHIELD Remote" | 03 03 12 18 |
@@ -78,8 +78,10 @@ Expected side effects on the Shield, from the decompiled manager: it opens GATT 
 `00002000/2001-b89b-11e5-9912-ba0be0483c18`, logs "Failed to get Rsp" and leaves it; IR writes are refused the
 same way. While unpaired and in pairing mode, the Shield's own scan (name + HOGP) may auto-bond it.
 
-The phone page offers it as an experimental option (manifest image `wake`, file `web/firmware/wake-ota.bin`);
+Hardware result (2026-12-19): after the rename and re-pairing, the remote wakes a sleeping Shield.
+
+The phone page offers it as an option (manifest image `wake`, file `web/firmware/wake-ota.bin`);
 `tools/ota/ota_flash.py flash ADDR wake` does the same from a PC.
 
-To test: flash, unpair `Xiaomi RC` on the Shield, pair again (the name is cached at bonding), put the Shield to
-sleep with the remote, wait a minute, press a key.
+To install: flash, unpair `Xiaomi RC` on the Shield, pair again (the name is cached at bonding). Then put the
+Shield to sleep and press a key to wake it.
